@@ -494,8 +494,51 @@ if (erroreGiocatori) {
     );
 
     articolo.appendChild(scelta);
+  } 
+  const vota = document.createElement('button');
+vota.type = 'button';
+vota.textContent = 'VOTA';
+vota.style.marginTop = '12px';
+articolo.appendChild(vota);
+  vota.onclick = async () => {
+  const scelta = articolo.querySelector('input[type="radio"]:checked');
+
+  if (!scelta) {
+    alert('Seleziona un giocatore!');
+    return;
   }
-}
+
+  vota.disabled = true;
+
+  try {
+    const { data: { user }, error: authError } = await db.auth.getUser();
+
+    if (authError || !user) {
+      alert('Devi accedere per votare!');
+      return;
+    }
+
+    const { error } = await db.from('votes').insert({
+      poll_id: p.id,
+      player_id: scelta.value,
+      user_id: user.id
+    });
+
+    if (error) {
+      if (error.code === '23505') {
+        alert('Hai già votato in questo sondaggio!');
+      } else {
+        alert('Errore: ' + error.message);
+      }
+      return;
+    }
+
+    alert('Voto registrato con successo!');
+    vota.textContent = 'HAI VOTATO';
+  } finally {
+    vota.disabled = vota.textContent === 'HAI VOTATO';
+  }
+};}
     target.appendChild(articolo);
   }
 }
