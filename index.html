@@ -421,7 +421,8 @@ $('pollForm').onsubmit = async (e) => {
     title: dati.get('title').trim(),
     category: dati.get('category'),
     starts_at: apertura.toISOString(),
-    ends_at: chiusura.toISOString()
+    ends_at: chiusura.toISOString(),
+published: true
   });
 
   if (error) {
