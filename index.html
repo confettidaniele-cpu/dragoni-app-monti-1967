@@ -13,7 +13,7 @@ small,.muted{color:#627789}.grid{display:grid;grid-template-columns:repeat(auto-
 <nav><button onclick="view('fan')">📱 Tifosi</button><button onclick="view('admin')">🔐 Dirigenti</button></nav>
 <section id="fan"><div class="panel"><h2>💙 Forza Monti, forza Dragoni!</h2>Notizie, risultati e prossime partite delle sei categorie.</div>
 
-<section id="fan">
+
   <div class="panel">
     <h2>🏆 Campionati USD Monti 1967</h2>
 
@@ -65,7 +65,13 @@ small,.muted{color:#627789}.grid{display:grid;grid-template-columns:repeat(auto-
   </iframe>
 </div>
 
-<div class="panel">
+<div class="panel" id="pollsPanel">
+  <h2>🏆 Vota il migliore in campo</h2>
+  <p>Chi è stato il miglior Dragone?</p>
+  <div id="pollsList">
+    <p>Nessun sondaggio disponibile.</p>
+  </div>
+</div>div class="panel">
   <h2>📰 Notizie USD Monti 1967</h2>
   <div id="newsList"></div>
 </div>
@@ -119,7 +125,7 @@ function mostraProssima(campionato) {
     "https://www.tuttocampo.it/WidgetV2/ProssimaPartita/" + codice;
 }
 </script>
-</section>
+
   
 <section id="admin" class="hide"><div class="panel"><h2>Accesso dirigenti</h2><div id="login">
 <label>Email</label><input id="email" type="email" autocomplete="username">
