@@ -154,7 +154,25 @@ function mostraProssima(campionato) {
   </form>
   <div id="playersList"></div>
 </div>
-  <div class="panel"><h2>Gestisci contenuti</h2><div id="manageList"></div></div></div></section>
+  <div class="panel">
+  <h2>🏆 Gestione sondaggi</h2>
+  <form id="pollForm">
+    <label>Titolo del sondaggio</label>
+    <input name="title" required>
+
+    <label>Categoria</label>
+    <select name="category"></select>
+
+    <label>Data e ora di apertura</label>
+    <input name="starts_at" type="datetime-local" required>
+
+    <label>Data e ora di chiusura</label>
+    <input name="ends_at" type="datetime-local" required>
+
+    <button type="submit">Pubblica sondaggio</button>
+  </form>
+  <div id="adminPollsList"></div>
+</div>  <div class="panel"><h2>Gestisci contenuti</h2><div id="manageList"></div></div></div></section>
 <section id="resetPasswordForm" class="hide">
   <div class="panel">
     <h2>Imposta nuova password</h2>
@@ -383,5 +401,76 @@ async function loadPlayers() {
     target.appendChild(riga);
   }
 }
-  (async()=>{await load();await refreshAuth()})();
+$('pollForm').onsubmit = async (e) => {
+  e.preventDefault();
+
+  if (!db || !['admin','redattore'].includes(role)) return;
+
+  const form = e.target;
+  const dati = new FormData(form);
+
+  const apertura = new Date(dati.get('starts_at'));
+  const chiusura = new Date(dati.get('ends_at'));
+
+  if (chiusura <= apertura) {
+    alert('La chiusura deve essere successiva all’apertura.');
+    return;
+  }
+
+  const { error } = await db.from('polls').insert({
+    title: dati.get('title').trim(),
+    category: dati.get('category'),
+    starts_at: apertura.toISOString(),
+    ends_at: chiusura.toISOString()
+  });
+
+  if (error) {
+    alert('Errore: ' + error.message);
+  } else {
+    alert('Sondaggio pubblicato con successo!');
+    form.reset();
+  }
+};
+ async function loadPolls() {
+  const target = $('pollsList');
+  if (!db || !target) return;
+
+  const adesso = new Date().toISOString();
+
+  const { data, error } = await db
+    .from('polls')
+    .select('id, title, category, starts_at, ends_at')
+    .lte('starts_at', adesso)
+    .gt('ends_at', adesso)
+    .order('starts_at', { ascending: false });
+
+  target.replaceChildren();
+
+  if (error) {
+    target.textContent = 'Errore caricamento sondaggi.';
+    return;
+  }
+
+  if (!data.length) {
+    target.textContent = 'Nessun sondaggio disponibile.';
+    return;
+  }
+
+  for (const p of data) {
+    const articolo = document.createElement('article');
+    articolo.append(
+      el('h3', p.title),
+      el('p', p.category),
+      el('p', 'Votazioni aperte fino al ' +
+        new Date(p.ends_at).toLocaleString('it-IT'))
+    );
+    target.appendChild(articolo);
+  }
+}
+
+(async () => {
+  await load();
+  await refreshAuth();
+  await loadPolls();
+})();
 </script></body></html>
