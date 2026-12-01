@@ -464,6 +464,38 @@ $('pollForm').onsubmit = async (e) => {
       el('p', 'Votazioni aperte fino al ' +
         new Date(p.ends_at).toLocaleString('it-IT'))
     );
+   const { data: giocatori, error: erroreGiocatori } = await db
+  .from('players')
+  .select('id, full_name, shirt_number')
+  .eq('category', p.category)
+  .eq('active', true)
+  .order('shirt_number');
+
+if (erroreGiocatori) {
+  articolo.append(el('p', 'Errore caricamento giocatori.'));
+} else if (!giocatori.length) {
+  articolo.append(el('p', 'Nessun giocatore disponibile.'));
+} else {
+  for (const g of giocatori) {
+    const scelta = document.createElement('label');
+    const radio = document.createElement('input');
+
+    radio.type = 'radio';
+    radio.name = 'poll_' + p.id;
+    radio.value = g.id;
+    radio.style.width = 'auto';
+
+    scelta.style.display = 'block';
+    scelta.style.padding = '8px';
+
+    scelta.append(
+      radio,
+      ' ' + (g.shirt_number ?? '-') + ' - ' + g.full_name
+    );
+
+    articolo.appendChild(scelta);
+  }
+}
     target.appendChild(articolo);
   }
 }
