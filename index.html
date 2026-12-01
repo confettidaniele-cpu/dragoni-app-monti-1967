@@ -137,7 +137,24 @@ function mostraProssima(campionato) {
 <div class="grid"><div class="panel"><h2>⚽ Inserisci risultato</h2><form id="matchForm"><label>Categoria</label><select name="category"></select><label>Casa</label><input name="home_team" required><label>Ospiti</label><input name="away_team" required><label>Gol casa</label><input name="home_score" type="number" min="0" required><label>Gol ospiti</label><input name="away_score" type="number" min="0" required><label>Data</label><input name="match_date" type="date" required><button>Salva risultato</button></form></div>
 <div class="panel"><h2>📅 Inserisci partita</h2>
 <form id="fixtureForm"><label>Categoria</label><select name="category"></select><label>Casa</label><input name="home_team" required><label>Ospiti</label><input name="away_team" required><label>Data</label><input name="match_date" type="date" required><label>Ora</label><input name="match_time" type="time" required><label>Campo</label><input name="venue" required><button>Salva partita</button></form></div></div>
-<div class="panel"><h2>Gestisci contenuti</h2><div id="manageList"></div></div></div></section>
+
+<div class="panel">
+  <h2>⚽ Gestione giocatori</h2>
+  <form id="playerForm">
+    <label>Nome e cognome</label>
+    <input name="full_name" required>
+
+    <label>Categoria</label>
+    <select name="category"></select>
+
+    <label>Numero di maglia</label>
+    <input name="shirt_number" type="number" min="1" max="99">
+
+    <button type="submit">Salva giocatore</button>
+  </form>
+  <div id="playersList"></div>
+</div>
+  <div class="panel"><h2>Gestisci contenuti</h2><div id="manageList"></div></div></div></section>
 <section id="resetPasswordForm" class="hide">
   <div class="panel">
     <h2>Imposta nuova password</h2>
@@ -242,6 +259,7 @@ $('login').classList.toggle('hide',!!user);$('logged').classList.toggle('hide',!
 $('editor').classList.toggle('hide',!['admin','redattore'].includes(role));
 $('roleText').textContent=user?`Accesso: ${user.email} · Ruolo: ${role||'non assegnato'}`:'';
 await manage();
+await loadPlayers();
 }
 $('loginBtn').onclick=async()=>{if(!db)return;let {error}=await db.auth.signInWithPassword({email:$('email').value,password:$('password').value});$('message').textContent=error?error.message:'Accesso effettuato';await refreshAuth()};
 $('forgotPasswordBtn').onclick = async () => {
@@ -308,5 +326,62 @@ a.append(el('span',label+': '+(r.title||`${r.home_team} – ${r.away_team}`)+' '
 b.onclick=async()=>{if(!confirm('Eliminare questo contenuto?'))return;let {error}=await db.from(table).delete().eq('id',r.id);$('message').textContent=error?error.message:'Eliminato';await load()};
 target.append(a);
 }}}
-(async()=>{await load();await refreshAuth()})();
+
+$('playerForm').onsubmit = async (e) => {
+  e.preventDefault();
+
+  if (!db || !['admin','redattore'].includes(role)) return;
+
+  const form = e.target;
+  const dati = new FormData(form);
+
+  const { error } = await db.from('players').insert({
+    full_name: dati.get('full_name').trim(),
+    category: dati.get('category'),
+    shirt_number: dati.get('shirt_number')
+      ? Number(dati.get('shirt_number')) : null,
+    active: true
+  });
+
+  if (error) {
+    alert('Errore: ' + error.message);
+  } else {
+    alert('Giocatore salvato con successo!');
+   form.reset();
+await loadPlayers();
+  }
+};
+
+async function loadPlayers() {
+  const target = $('playersList');
+  target.replaceChildren();
+
+  if (!db || !['admin','redattore'].includes(role)) return;
+
+  const { data, error } = await db
+    .from('players')
+    .select('full_name, category, shirt_number')
+    .eq('active', true)
+    .order('category')
+    .order('full_name');
+
+  if (error) {
+    target.textContent = error.message;
+    return;
+  }
+
+  if (!data.length) {
+    target.textContent = 'Nessun giocatore registrato.';
+    return;
+  }
+
+  for (const p of data) {
+    const riga = document.createElement('p');
+    riga.textContent =
+      (p.shirt_number ?? '-') + ' | ' +
+      p.full_name + ' | ' + p.category;
+    target.appendChild(riga);
+  }
+}
+  (async()=>{await load();await refreshAuth()})();
 </script></body></html>
