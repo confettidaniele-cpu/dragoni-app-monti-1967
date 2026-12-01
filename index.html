@@ -441,6 +441,7 @@ published: true
   const { data, error } = await db
     .from('polls')
     .select('id, title, category, starts_at, ends_at')
+    .eq('published', true)   
     .lte('starts_at', adesso)
     .gt('ends_at', adesso)
     .order('starts_at', { ascending: false });
