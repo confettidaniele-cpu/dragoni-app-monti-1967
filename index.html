@@ -152,7 +152,8 @@ function mostraProssima(campionato) {
 
     <label>Numero di maglia</label>
     <input name="shirt_number" type="number" min="1" max="99">
-
+<label>Foto giocatore (facoltativa)</label>
+<input name="photo" type="file" accept="image/jpeg,image/png">   
     <button type="submit">Salva giocatore</button>
   </form>
   <div id="playersList"></div>
@@ -355,21 +356,47 @@ $('playerForm').onsubmit = async (e) => {
 
   const form = e.target;
   const dati = new FormData(form);
+  const file = dati.get('photo');
+  let photoUrl = null;
 
-  const { error } = await db.from('players').insert({
-    full_name: dati.get('full_name').trim(),
-    category: dati.get('category'),
-    shirt_number: dati.get('shirt_number')
-      ? Number(dati.get('shirt_number')) : null,
-    active: true
-  });
+  try {
+    if (file && file.size > 0) {
+      if (file.size > 2 * 1024 * 1024 ||
+          !['image/jpeg','image/png'].includes(file.type)) {
+        throw new Error('Foto JPG o PNG, massimo 2 MB');
+      }
 
-  if (error) {
-    alert('Errore: ' + error.message);
-  } else {
+      const path = crypto.randomUUID() +
+        (file.type === 'image/png' ? '.png' : '.jpg');
+
+      const { error: uploadError } = await db.storage
+        .from('foto-giocatori')
+        .upload(path, file, { contentType: file.type });
+
+      if (uploadError) throw uploadError;
+
+      photoUrl = db.storage
+        .from('foto-giocatori')
+        .getPublicUrl(path).data.publicUrl;
+    }
+
+    const { error } = await db.from('players').insert({
+      full_name: dati.get('full_name').trim(),
+      category: dati.get('category'),
+      shirt_number: dati.get('shirt_number')
+        ? Number(dati.get('shirt_number')) : null,
+      photo_url: photoUrl,
+      active: true
+    });
+
+    if (error) throw error;
+
     alert('Giocatore salvato con successo!');
-   form.reset();
-await loadPlayers();
+    form.reset();
+    await loadPlayers();
+
+  } catch (error) {
+    alert('Errore: ' + error.message);
   }
 };
 
