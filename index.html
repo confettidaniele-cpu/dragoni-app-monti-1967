@@ -475,7 +475,9 @@ async function loadPollResults() {
     const massimo = Number(risultati[0].voti);
     const vincitori = risultati.filter(r => Number(r.voti) === massimo);
 
-    scheda.appendChild(el('h2', '🏆 IL MIGLIOR DRAGONE'));
+   const titoloMVP = el('h2', '🏆 MVP – MIGLIOR DRAGONE');
+titoloMVP.style.cssText = 'color:#B8860B;text-align:center;font-size:26px;font-weight:900;margin:15px 0;';
+scheda.appendChild(titoloMVP);
     scheda.appendChild(el('h3', risultati[0].sondaggio));
     scheda.appendChild(el('p', risultati[0].categoria));
 
@@ -486,14 +488,14 @@ if (vincitore && r.photo_url) {
   const foto = document.createElement('img');
   foto.src = r.photo_url;
   foto.alt = r.giocatore;
-  foto.style.cssText = 'width:120px;height:120px;object-fit:cover;border-radius:50%;border:3px solid #0879c3;display:block;margin:15px auto;';
+  foto.style.cssText = 'width:180px;height:180px;object-fit:cover;border-radius:50%;border:5px solid #D4AF37;display:block;margin:20px auto;box-shadow:0 4px 15px rgba(0,0,0,0.2);';
   scheda.appendChild(foto);
 }      const nome = el('h3',
         (vincitore ? '🥇 ' : '') +
         (r.numero ?? '-') + ' - ' + r.giocatore
       );
 
-      nome.style.color = vincitore ? '#0879c3' : '#16334e';
+      nome.style.cssText = vincitore ? 'color:#0879c3;text-align:center;font-size:26px;font-weight:bold;' : 'color:#16334e;';
       scheda.appendChild(nome);
 
       if (vincitore) {
