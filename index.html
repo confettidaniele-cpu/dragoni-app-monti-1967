@@ -457,19 +457,61 @@ async function loadPollResults() {
     return;
   }
 
-  let ultimoSondaggio = null;
+    const gruppi = new Map();
 
   for (const r of data) {
-    if (ultimoSondaggio !== r.poll_id) {
-      target.appendChild(el('h3', r.sondaggio));
-      ultimoSondaggio = r.poll_id;
+    if (!gruppi.has(r.poll_id)) {
+      gruppi.set(r.poll_id, []);
+    }
+    gruppi.get(r.poll_id).push(r);
+  }
+
+  for (const risultati of gruppi.values()) {
+    risultati.sort((a, b) => Number(b.voti) - Number(a.voti));
+
+    const scheda = document.createElement('div');
+    scheda.style.cssText = 'background:#eef8ff;border:2px solid #0879c3;border-radius:15px;padding:18px;margin:15px 0;';
+
+    const massimo = Number(risultati[0].voti);
+    const vincitori = risultati.filter(r => Number(r.voti) === massimo);
+
+    scheda.appendChild(el('h2', '🏆 IL MIGLIOR DRAGONE'));
+    scheda.appendChild(el('h3', risultati[0].sondaggio));
+    scheda.appendChild(el('p', risultati[0].categoria));
+
+    for (const r of risultati) {
+      const vincitore = Number(r.voti) === massimo;
+      const percentuale = Math.max(0, Math.min(100, Number(r.percentuale) || 0));
+
+      const nome = el('h3',
+        (vincitore ? '🥇 ' : '') +
+        (r.numero ?? '-') + ' - ' + r.giocatore
+      );
+
+      nome.style.color = vincitore ? '#0879c3' : '#16334e';
+      scheda.appendChild(nome);
+
+      if (vincitore) {
+        scheda.appendChild(el('p', vincitori.length > 1 ? 'Vincitore a pari merito' : 'Vincitore'));
+      }
+
+      scheda.appendChild(el('p',
+        'Voti: ' + r.voti + ' | ' + percentuale + '%'
+      ));
+
+      const barra = document.createElement('div');
+      barra.style.cssText = 'background:#d5e5f0;height:14px;border-radius:10px;overflow:hidden;margin-bottom:15px;';
+
+      const progresso = document.createElement('div');
+      progresso.style.cssText = 'background:#0879c3;height:100%;border-radius:10px;';
+      progresso.style.width = percentuale + '%';
+
+      barra.appendChild(progresso);
+      scheda.appendChild(barra);
     }
 
-    target.appendChild(el('p',
-      r.numero + ' - ' + r.giocatore +
-      ' | Voti: ' + r.voti +
-      ' | ' + r.percentuale + '%'
-    ));
+    scheda.appendChild(el('p', '🔒 Votazione conclusa'));
+    target.appendChild(scheda);
   }
 }async function loadPolls() {
   const target = $('pollsList');
