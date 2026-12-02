@@ -482,8 +482,13 @@ async function loadPollResults() {
     for (const r of risultati) {
       const vincitore = Number(r.voti) === massimo;
       const percentuale = Math.max(0, Math.min(100, Number(r.percentuale) || 0));
-
-      const nome = el('h3',
+if (vincitore && r.photo_url) {
+  const foto = document.createElement('img');
+  foto.src = r.photo_url;
+  foto.alt = r.giocatore;
+  foto.style.cssText = 'width:120px;height:120px;object-fit:cover;border-radius:50%;border:3px solid #0879c3;display:block;margin:15px auto;';
+  scheda.appendChild(foto);
+}      const nome = el('h3',
         (vincitore ? '🥇 ' : '') +
         (r.numero ?? '-') + ' - ' + r.giocatore
       );
