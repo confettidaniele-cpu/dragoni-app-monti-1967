@@ -71,7 +71,10 @@ small,.muted{color:#627789}.grid{display:grid;grid-template-columns:repeat(auto-
   <div id="pollsList">
     <p>Nessun sondaggio disponibile.</p>
   </div>
-</div><div class="panel">
+  <h2>🏆 Risultati delle votazioni</h2>
+<div id="pollResultsList">
+  <p>Nessun risultato disponibile.</p>
+</div></div><div class="panel">
   <h2>📰 Notizie USD Monti 1967</h2>
   <div id="newsList"></div>
 </div>
@@ -432,10 +435,46 @@ published: true
     form.reset();
   }
 };
- async function loadPolls() {
-  const target = $('pollsList');
+async function loadPollResults() {
+  const target = $('pollResultsList');
   if (!db || !target) return;
 
+  const { data, error } = await db
+    .from('poll_results')
+    .select('*')
+    .order('ends_at', { ascending: false })
+    .order('voti', { ascending: false });
+
+  target.replaceChildren();
+
+  if (error) {
+    target.textContent = 'Errore caricamento risultati.';
+    return;
+  }
+
+  if (!data.length) {
+    target.textContent = 'Nessun risultato disponibile.';
+    return;
+  }
+
+  let ultimoSondaggio = null;
+
+  for (const r of data) {
+    if (ultimoSondaggio !== r.poll_id) {
+      target.appendChild(el('h3', r.sondaggio));
+      ultimoSondaggio = r.poll_id;
+    }
+
+    target.appendChild(el('p',
+      r.numero + ' - ' + r.giocatore +
+      ' | Voti: ' + r.voti +
+      ' | ' + r.percentuale + '%'
+    ));
+  }
+}async function loadPolls() {
+  const target = $('pollsList');
+  if (!db || !target) return;
+  await loadPollResults();
   const adesso = new Date().toISOString();
 
   const { data, error } = await db
