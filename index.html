@@ -163,8 +163,11 @@ function mostraProssima(campionato) {
   <form id="pollForm">
     <label>Titolo del sondaggio</label>
     <input name="title" required>
-
-    <label>Categoria</label>
+<label>Tipologia del sondaggio</label>
+<select name="is_test">
+  <option value="false" selected>Sondaggio ufficiale</option>
+  <option value="true">Sondaggio di prova</option>
+</select>    <label>Categoria</label>
     <select name="category"></select>
 
     <label>Data e ora di apertura</label>
@@ -598,7 +601,8 @@ $('pollForm').onsubmit = async (e) => {
     category: dati.get('category'),
     starts_at: apertura.toISOString(),
     ends_at: chiusura.toISOString(),
-published: true
+published: true,
+is_test: dati.get('is_test') === 'true'
   });
 
   if (error) {
