@@ -619,7 +619,7 @@ async function loadAdminPolls() {
 
   const { data, error } = await db
     .from('polls')
-    .select('id,title,category,starts_at,ends_at,published')
+   .select('id,title,category,starts_at,ends_at,published,is_test')
     .order('starts_at', { ascending: false });
 
   if (error) {
@@ -789,6 +789,32 @@ visibilita.onclick = async () => {
 
   window.location.reload();
 };riga.appendChild(visibilita);
+   const elimina = document.createElement('button');
+elimina.type = 'button';
+elimina.textContent = '🗑️ Elimina';
+elimina.style.background = '#dc2626';
+elimina.style.marginRight = '8px';
+elimina.onclick = async () => {
+  if (!confirm('Vuoi eliminare definitivamente questo sondaggio di prova e tutti i suoi voti?')) return;
+
+  const { data, error } = await db
+    .from('polls')
+    .delete()
+    .eq('id', p.id)
+    .eq('is_test', true)
+    .select('id');
+
+  if (error || !data?.length) {
+    alert('Eliminazione non consentita: ' + (error?.message || 'Sondaggio protetto o non trovato'));
+    return;
+  }
+
+  alert('Sondaggio eliminato con successo!');
+  window.location.reload();
+};
+
+elimina.disabled = p.is_test !== true;
+elimina.style.display = p.is_test === true ? '' : 'none';riga.appendChild(elimina);    
     target.appendChild(riga);
   }
 }
