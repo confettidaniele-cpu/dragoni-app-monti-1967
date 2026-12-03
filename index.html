@@ -494,12 +494,52 @@ if (categoria === null) return;
 if (!categorie.includes(categoria.trim())) {
   alert('Categoria non valida.');
   return;
-}  const { data, error } = await db
+}
+
+let photoUrl = p.photo_url;
+
+if (confirm('Vuoi sostituire la fotografia del giocatore?')) {
+  const file = await new Promise(resolve => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'image/jpeg,image/png';
+    input.onchange = () => resolve(input.files[0] || null);
+    input.oncancel = () => resolve(null);
+    input.click();
+  });
+
+  if (!file) return;
+
+  if (file.size > 2 * 1024 * 1024 ||
+      !['image/jpeg', 'image/png'].includes(file.type)) {
+    alert('Foto JPG o PNG, massimo 2 MB');
+    return;
+  }
+
+  const path = crypto.randomUUID() +
+    (file.type === 'image/png' ? '.png' : '.jpg');
+
+  const { error: uploadError } = await db.storage
+    .from('foto-giocatori')
+    .upload(path, file, { contentType: file.type });
+
+  if (uploadError) {
+    alert('Errore: ' + uploadError.message);
+    return;
+  }
+
+  photoUrl = db.storage
+    .from('foto-giocatori')
+    .getPublicUrl(path).data.publicUrl;
+}
+
+const { data, error } = await db
     .from('players')
     .update({
       full_name: nome.trim(),
 category: categoria.trim(),
-      shirt_number: numero.trim() === '' ? null : Number(numero)
+     shirt_number: numero.trim() === '' ? null : Number(numero),
+photo_url: photoUrl
     })
     .eq('id', p.id)
     .select('id');
