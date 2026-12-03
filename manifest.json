@@ -1,0 +1,24 @@
+{
+  "id": "/",
+  "name": "Dragoni App - USD Monti 1967",
+  "short_name": "Dragoni App",
+  "description": "L'app ufficiale della USD Monti 1967",
+  "lang": "it-IT",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#009fe3",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
