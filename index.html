@@ -721,8 +721,39 @@ modifica.onclick = async () => {
   alert('Sondaggio modificato con successo!');
   await loadAdminPolls();
   await loadPollResults();
-};riga.appendChild(modifica);    
-target.appendChild(riga);
+};
+riga.appendChild(modifica);   
+if (p.published && ora >= new Date(p.starts_at).getTime() &&
+    ora < new Date(p.ends_at).getTime()) {
+
+  const chiudi = document.createElement('button');
+  chiudi.type = 'button';
+  chiudi.textContent = '🔒 Chiudi sondaggio';
+  chiudi.style.background = '#e67e22';
+  chiudi.style.marginRight = '8px';
+chiudi.onclick = async () => {
+  if (!confirm('Vuoi chiudere definitivamente questo sondaggio?')) return;
+
+  const adesso = new Date().toISOString();
+
+  const { data, error } = await db
+    .from('polls')
+    .update({ ends_at: adesso })
+    .eq('id', p.id)
+    .eq('published', true)
+    .lt('starts_at', adesso)
+    .gt('ends_at', adesso)
+    .select('id');
+
+  if (error || !data?.length) {
+    alert('Errore: ' + (error?.message || 'Sondaggio non chiuso'));
+    return;
+  }
+
+  alert('Sondaggio chiuso con successo!');
+  window.location.reload();
+};  riga.appendChild(chiudi);
+}target.appendChild(riga);
   }
 }
 async function loadPollResults() {
