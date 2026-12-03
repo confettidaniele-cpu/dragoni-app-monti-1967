@@ -480,11 +480,25 @@ modifica.onclick = async () => {
     alert('Inserisci un numero da 1 a 99');
     return;
   }
+const categorie = Array.from(
+  $('playerForm').querySelector('select[name="category"]').options
+).map(o => o.value).filter(Boolean);
 
-  const { data, error } = await db
+const categoria = prompt(
+  'Scegli la categoria:\n' + categorie.join('\n'),
+  p.category
+);
+
+if (categoria === null) return;
+
+if (!categorie.includes(categoria.trim())) {
+  alert('Categoria non valida.');
+  return;
+}  const { data, error } = await db
     .from('players')
     .update({
       full_name: nome.trim(),
+category: categoria.trim(),
       shirt_number: numero.trim() === '' ? null : Number(numero)
     })
     .eq('id', p.id)
