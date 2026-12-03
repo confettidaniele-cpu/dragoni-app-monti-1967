@@ -441,7 +441,65 @@ for (const p of data) {
     p.full_name + ' | ' + p.category;
 
   riga.appendChild(testo);
-  target.appendChild(riga);
+  const modifica = document.createElement('button');
+modifica.type = 'button';
+modifica.textContent = '✏️ Modifica';
+modifica.style.cssText = 'background:#0879c3;color:white;padding:8px 12px;border-radius:8px;margin-left:auto;width:auto;';
+
+const elimina = document.createElement('button');
+elimina.type = 'button';
+elimina.textContent = '🗑️ Elimina';
+elimina.style.cssText = 'background:#dc3545;color:white;padding:8px 12px;border-radius:8px;width:auto;';
+elimina.onclick = async () => {
+  if (!confirm('Vuoi eliminare ' + p.full_name + '?')) return;
+
+  const { data, error } = await db
+    .from('players')
+    .update({ active: false })
+    .eq('id', p.id)
+    .select('id');
+
+  if (error || !data?.length) {
+    alert('Errore: ' + (error?.message || 'Giocatore non aggiornato'));
+    return;
+  }
+
+  alert('Giocatore disattivato con successo!');
+  await loadPlayers();
+};
+modifica.onclick = async () => {
+  const nome = prompt('Nome e cognome:', p.full_name);
+  if (nome === null || !nome.trim()) return;
+
+  const numero = prompt('Numero di maglia:', p.shirt_number ?? '');
+  if (numero === null) return;
+
+  if (numero.trim() !== '' &&
+      (!Number.isInteger(Number(numero)) ||
+       Number(numero) < 1 || Number(numero) > 99)) {
+    alert('Inserisci un numero da 1 a 99');
+    return;
+  }
+
+  const { data, error } = await db
+    .from('players')
+    .update({
+      full_name: nome.trim(),
+      shirt_number: numero.trim() === '' ? null : Number(numero)
+    })
+    .eq('id', p.id)
+    .select('id');
+
+  if (error || !data?.length) {
+    alert('Errore: ' + (error?.message || 'Giocatore non aggiornato'));
+    return;
+  }
+
+  alert('Giocatore modificato con successo!');
+  await loadPlayers();
+};riga.appendChild(modifica);
+riga.appendChild(elimina);
+target.appendChild(riga);
 }
 }
 $('pollForm').onsubmit = async (e) => {
