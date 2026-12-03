@@ -282,7 +282,8 @@ $('editor').classList.toggle('hide',!['admin','redattore'].includes(role));
 $('roleText').textContent=user?`Accesso: ${user.email} · Ruolo: ${role||'non assegnato'}`:'';
 await manage();
 await loadPlayers();
-}
+await loadAdminPolls();
+  }
 $('loginBtn').onclick=async()=>{if(!db)return;let {error}=await db.auth.signInWithPassword({email:$('email').value,password:$('password').value});$('message').textContent=error?error.message:'Accesso effettuato';await refreshAuth()};
 $('forgotPasswordBtn').onclick = async () => {
   if (!db) return;
@@ -605,9 +606,63 @@ published: true
   } else {
     alert('Sondaggio pubblicato con successo!');
     form.reset();
+    await loadAdminPolls();    
   }
 };
-async function loadPollResults() {
+async function loadAdminPolls() {
+  const target = $('adminPollsList');
+  if (!target) return;
+
+  target.replaceChildren();
+
+  if (!db || !['admin','redattore'].includes(role)) return;
+
+  const { data, error } = await db
+    .from('polls')
+    .select('id,title,category,starts_at,ends_at,published')
+    .order('starts_at', { ascending: false });
+
+  if (error) {
+    target.textContent = 'Errore: ' + error.message;
+    return;
+  }
+
+  const titolo = document.createElement('h3');
+  titolo.textContent = '📋 Sondaggi pubblicati';
+  target.appendChild(titolo);
+
+  if (!data.length) {
+    target.append('Nessun sondaggio disponibile.');
+    return;
+  }
+
+  for (const p of data) {
+    const riga = document.createElement('div');
+    riga.style.cssText = 'padding:15px;margin-top:10px;border:1px solid #d5e5f0;border-radius:10px;';
+
+    const ora = Date.now();
+
+    const stato = !p.published ? '⚪ Non pubblicato' :
+      ora < new Date(p.starts_at).getTime() ? '🟡 Programmato' :
+      ora >= new Date(p.ends_at).getTime() ? '🔒 Concluso' :
+      '🟢 Aperto';
+
+    const nome = document.createElement('strong');
+    nome.textContent = p.title;
+    riga.appendChild(nome);
+
+    const dettagli = document.createElement('p');
+    dettagli.style.whiteSpace = 'pre-line';
+    dettagli.textContent =
+      'Categoria: ' + p.category + '\n' +
+      'Apertura: ' + new Date(p.starts_at).toLocaleString('it-IT') + '\n' +
+      'Chiusura: ' + new Date(p.ends_at).toLocaleString('it-IT') + '\n' +
+      'Stato: ' + stato;
+
+    riga.appendChild(dettagli);
+    target.appendChild(riga);
+  }
+} function loadPollResults() {
   const target = $('pollResultsList');
   if (!db || !target) return;
 
