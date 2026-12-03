@@ -753,7 +753,43 @@ chiudi.onclick = async () => {
   alert('Sondaggio chiuso con successo!');
   window.location.reload();
 };  riga.appendChild(chiudi);
-}target.appendChild(riga);
+}
+const visibilita = document.createElement('button');
+visibilita.type = 'button';
+visibilita.textContent = p.published
+  ? '👁️ Nascondi'
+  : '📢 Pubblica';
+
+visibilita.style.background = p.published
+  ? '#64748b'
+  : '#16a34a';
+
+visibilita.style.marginRight = '8px';
+visibilita.onclick = async () => {
+  const nuovoStato = !p.published;
+
+  if (!confirm(nuovoStato
+    ? 'Vuoi pubblicare questo sondaggio?'
+    : 'Vuoi nascondere questo sondaggio?')) return;
+
+  const { data, error } = await db
+    .from('polls')
+    .update({ published: nuovoStato })
+    .eq('id', p.id)
+    .select('id');
+
+  if (error || !data?.length) {
+    alert('Errore: ' + (error?.message || 'Sondaggio non aggiornato'));
+    return;
+  }
+
+  alert(nuovoStato
+    ? 'Sondaggio pubblicato con successo!'
+    : 'Sondaggio nascosto con successo!');
+
+  window.location.reload();
+};riga.appendChild(visibilita);
+    target.appendChild(riga);
   }
 }
 async function loadPollResults() {
