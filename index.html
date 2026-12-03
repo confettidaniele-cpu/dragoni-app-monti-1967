@@ -408,7 +408,7 @@ async function loadPlayers() {
 
   const { data, error } = await db
     .from('players')
-    .select('full_name, category, shirt_number')
+    .select('id, full_name, category, shirt_number, photo_url')
     .eq('active', true)
     .order('category')
     .order('full_name');
@@ -423,13 +423,26 @@ async function loadPlayers() {
     return;
   }
 
-  for (const p of data) {
-    const riga = document.createElement('p');
-    riga.textContent =
-      (p.shirt_number ?? '-') + ' | ' +
-      p.full_name + ' | ' + p.category;
-    target.appendChild(riga);
+for (const p of data) {
+  const riga = document.createElement('div');
+  riga.style.cssText = 'display:flex;align-items:center;gap:12px;padding:10px;border-bottom:1px solid #d5e5f0;';
+
+  if (p.photo_url) {
+    const foto = document.createElement('img');
+    foto.src = p.photo_url;
+    foto.alt = p.full_name;
+    foto.style.cssText = 'width:50px;height:50px;object-fit:cover;border-radius:50%;border:2px solid #0879c3;';
+    riga.appendChild(foto);
   }
+
+  const testo = document.createElement('span');
+  testo.textContent =
+    (p.shirt_number ?? '-') + ' | ' +
+    p.full_name + ' | ' + p.category;
+
+  riga.appendChild(testo);
+  target.appendChild(riga);
+}
 }
 $('pollForm').onsubmit = async (e) => {
   e.preventDefault();
