@@ -499,14 +499,34 @@ if (!categorie.includes(categoria.trim())) {
 let photoUrl = p.photo_url;
 
 if (confirm('Vuoi sostituire la fotografia del giocatore?')) {
-  const file = await new Promise(resolve => {
-    const input = document.createElement('input');
-    input.type = 'file';
-    input.accept = 'image/jpeg,image/png';
-    input.onchange = () => resolve(input.files[0] || null);
-    input.oncancel = () => resolve(null);
-    input.click();
-  });
+const file = await new Promise(resolve => {
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = 'image/jpeg,image/png';
+
+  const pannello = document.createElement('div');
+  pannello.style.cssText = 'position:fixed;top:30%;left:50%;transform:translateX(-50%);background:white;padding:25px;border:2px solid #0879c3;border-radius:12px;z-index:99999;box-shadow:0 0 30px #0005;';
+
+  const titolo = document.createElement('h3');
+  titolo.textContent = 'Seleziona la nuova fotografia';
+
+  const annulla = document.createElement('button');
+  annulla.textContent = 'Annulla';
+  annulla.type = 'button';
+
+  input.onchange = () => {
+    pannello.remove();
+    resolve(input.files[0] || null);
+  };
+
+  annulla.onclick = () => {
+    pannello.remove();
+    resolve(null);
+  };
+
+  pannello.append(titolo, input, annulla);
+  document.body.appendChild(pannello);
+});
 
   if (!file) return;
 
