@@ -660,7 +660,69 @@ async function loadAdminPolls() {
       'Stato: ' + stato;
 
     riga.appendChild(dettagli);
-    target.appendChild(riga);
+    const modifica = document.createElement('button');
+modifica.type = 'button';
+modifica.textContent = '✏️ Modifica';
+modifica.style.marginRight = '8px';
+
+modifica.onclick = async () => {
+  const titolo = prompt('Titolo del sondaggio:', p.title);
+  if (titolo === null) return;
+
+  const categoria = prompt('Categoria:', p.category);
+  if (categoria === null) return;
+
+  if (!titolo.trim() || !categories.includes(categoria.trim())) {
+    alert('Titolo o categoria non validi.');
+    return;
+  }
+
+  const formato = valore => {
+    const d = new Date(valore);
+    return new Date(d.getTime() - d.getTimezoneOffset() * 60000)
+      .toISOString().slice(0, 16);
+  };
+
+  const apertura = prompt('Apertura (AAAA-MM-GGTHH:MM):', formato(p.starts_at));
+  if (apertura === null) return;
+
+  const chiusura = prompt('Chiusura (AAAA-MM-GGTHH:MM):', formato(p.ends_at));
+  if (chiusura === null) return;
+
+  const inizio = new Date(apertura);
+  const fine = new Date(chiusura);
+
+  if (isNaN(inizio.getTime()) || isNaN(fine.getTime()) || fine <= inizio) {
+    alert('Date non valide.');
+    return;
+  }
+
+  if (categoria.trim() !== p.category && Date.now() >= new Date(p.starts_at).getTime()) {
+    alert('Non puoi cambiare categoria dopo l’apertura del sondaggio.');
+    return;
+  }
+
+  const { data, error } = await db
+    .from('polls')
+    .update({
+      title: titolo.trim(),
+      category: categoria.trim(),
+      starts_at: inizio.toISOString(),
+      ends_at: fine.toISOString()
+    })
+    .eq('id', p.id)
+    .select('id');
+
+  if (error || !data?.length) {
+    alert('Errore: ' + (error?.message || 'Sondaggio non aggiornato'));
+    return;
+  }
+
+  alert('Sondaggio modificato con successo!');
+  await loadAdminPolls();
+  await loadPollResults();
+};riga.appendChild(modifica);    
+target.appendChild(riga);
   }
 }
 async function loadPollResults() {
