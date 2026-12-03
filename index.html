@@ -662,7 +662,8 @@ async function loadAdminPolls() {
     riga.appendChild(dettagli);
     target.appendChild(riga);
   }
-} function loadPollResults() {
+}
+async function loadPollResults() {
   const target = $('pollResultsList');
   if (!db || !target) return;
 
