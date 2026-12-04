@@ -174,7 +174,23 @@ function mostraProssima(campionato) {
   </form>
   <div id="playersList"></div>
 </div>
-  <div class="panel">
+  <div class="panel" id="notificationPanel">
+  <h2>🔔 Invia notifiche push</h2>
+  <form id="notificationForm">
+    <label>Titolo della notifica</label>
+    <input id="notificationTitle" maxlength="100"
+      value="🐉 USD MONTI 1967" required>
+
+    <label>Messaggio della notifica</label>
+    <textarea id="notificationMessage"
+      maxlength="500" required></textarea>
+
+    <button type="submit">
+      🔔 Invia notifica
+    </button>
+    <p id="notificationStatus" role="status"></p>
+  </form>
+</div>  <div class="panel">
   <h2>🏆 Gestione sondaggi</h2>
   <form id="pollForm">
     <label>Titolo del sondaggio</label>
@@ -1035,8 +1051,44 @@ articolo.appendChild(vota);
     target.appendChild(articolo);
   }
 }
+document.getElementById('notificationForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
 
-(async () => {
+  const button = e.currentTarget.querySelector('button');
+  const status = document.getElementById('notificationStatus');
+  const title = document.getElementById('notificationTitle').value.trim();
+  const message = document.getElementById('notificationMessage').value.trim();
+
+  if (!title || !message) return;
+
+  if (!confirm('Inviare la notifica a tutti gli iscritti?')) return;
+
+  button.disabled = true;
+  status.textContent = 'Invio in corso...';
+
+  try {
+    const { data, error } = await db.functions.invoke('send-notification', {
+      body: {
+        title,
+        message,
+        idempotency_key: crypto.randomUUID()
+      }
+    });
+
+    if (error || !data?.success) {
+      throw new Error('Invio non confermato');
+    }
+
+    status.textContent = '✅ Notifica inviata!';
+    document.getElementById('notificationMessage').value = '';
+
+  } catch (error) {
+    status.textContent = '❌ ' + error.message;
+  } finally {
+    button.disabled = false;
+  }
+});
+  (async () => {
   await load();
   await refreshAuth();
   await loadPolls();
