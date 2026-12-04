@@ -372,7 +372,35 @@ let path=crypto.randomUUID()+'.'+(file.type==='image/png'?'png':'jpg');
 let {error}=await db.storage.from('news-photos').upload(path,file,{contentType:file.type});if(error)throw Error(error.message);
 obj.photo_url=db.storage.from('news-photos').getPublicUrl(path).data.publicUrl;
 }
-await saveRecord('news',obj);e.target.reset();$('message').textContent='Notizia pubblicata';await load();
+await saveRecord('news', obj);
+e.target.reset();
+$('message').textContent = 'Notizia pubblicata';
+
+if (role === 'admin') {
+  try {
+    const { data, error } = await db.functions.invoke(
+      'send-notification', {
+        body: {
+          title: '🐉 USD MONTI 1967',
+          message: ('📰 Nuova notizia: ' + obj.title).slice(0, 500),
+          idempotency_key: crypto.randomUUID()
+        }
+      }
+    );
+
+    if (error || !data?.success) {
+      throw new Error('Invio non confermato');
+    }
+
+    $('message').textContent =
+      'Notizia pubblicata e notifica inviata!';
+  } catch (err) {
+    $('message').textContent =
+      'Notizia pubblicata, ma invio notifica non confermato.';
+  }
+}
+
+await load();
 }catch(err){$('message').textContent=err.message}};
 async function manage(){
 let target=$('manageList');target.replaceChildren();
