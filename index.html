@@ -363,8 +363,55 @@ $('saveNewPassword').onclick = async () => {
 };
   function values(form){let fd=new FormData(form),obj={};for(let [k,v] of fd)if(k!=='photo')obj[k]=v;return obj}
 async function saveRecord(table,record){let {error}=await db.from(table).insert(record);if(error)throw Error(error.message)}
-for(let [formId,table] of [['matchForm','results'],['fixtureForm','fixtures']]){
-$(formId).onsubmit=async e=>{e.preventDefault();try{await saveRecord(table,values(e.target));e.target.reset();$('message').textContent='Contenuto salvato';await load()}catch(err){$('message').textContent=err.message}}}
+
+for (let [formId, table] of [['matchForm', 'results'], ['fixtureForm', 'fixtures']]) {
+  $(formId).onsubmit = async e => {
+    e.preventDefault();
+
+    try {
+      const obj = values(e.target);
+      const category = e.target.elements.category.selectedOptions[0].textContent;
+
+      await saveRecord(table, obj);
+      e.target.reset();
+      $('message').textContent = 'Contenuto salvato';
+
+      if (table === 'results' && role === 'admin') {
+        try {
+          const { data, error } = await db.functions.invoke(
+            'send-notification', {
+              body: {
+                title: '🐉 USD MONTI 1967',
+                message: (
+                  '⚽ Risultato finale - ' + category + '\n' +
+                  obj.home_team + ' ' + obj.home_score +
+                  ' - ' + obj.away_score + ' ' + obj.away_team +
+                  '\nForza Dragoni! 💙🤍'
+                ).slice(0, 500),
+                idempotency_key: crypto.randomUUID()
+              }
+            }
+          );
+
+          if (error || !data?.success) {
+            throw new Error('Invio non confermato');
+          }
+
+          $('message').textContent =
+            'Risultato salvato e notifica inviata!';
+        } catch (err) {
+          $('message').textContent =
+            'Risultato salvato, ma invio notifica non confermato.';
+        }
+      }
+
+      await load();
+    } catch (err) {
+      $('message').textContent = err.message;
+    }
+  };
+}
+
 $('newsForm').onsubmit=async e=>{e.preventDefault();try{
 let obj=values(e.target),file=e.target.elements.photo.files[0];
 if(file){if(file.size>2*1024*1024||!['image/jpeg','image/png'].includes(file.type))throw Error('Foto JPG o PNG, massimo 2 MB');
