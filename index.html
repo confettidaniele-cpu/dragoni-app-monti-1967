@@ -404,8 +404,36 @@ for (let [formId, table] of [['matchForm', 'results'], ['fixtureForm', 'fixtures
             'Risultato salvato, ma invio notifica non confermato.';
         }
       }
+    if (table === 'fixtures' && role === 'admin') {
+      try {
+        const { data, error } = await db.functions.invoke(
+          'send-notification', {
+            body: {
+              title: '🐉 USD MONTI 1967',
+              message: (
+                '📅 Nuova partita - ' + category + '\n' +
+                obj.home_team + ' VS ' + obj.away_team +
+                '\nData: ' + obj.match_date.split('-').reverse().join('/') +
+                '\nOre: ' + obj.match_time.slice(0, 5) +
+                '\nCampo: ' + obj.venue +
+                '\nForza Dragoni! 💙🤍'
+              ).slice(0, 500),
+              idempotency_key: crypto.randomUUID()
+            }
+          }
+        );
 
-      await load();
+        if (error || !data?.success) {
+          throw new Error('Invio non confermato');
+        }
+
+        $('message').textContent =
+          'Partita salvata e notifica inviata!';
+      } catch (err) {
+        $('message').textContent =
+          'Partita salvata, ma invio notifica non confermato.';
+      }
+    }      await load();
     } catch (err) {
       $('message').textContent = err.message;
     }
