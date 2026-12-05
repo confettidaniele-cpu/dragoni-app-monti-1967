@@ -743,9 +743,39 @@ is_test: dati.get('is_test') === 'true'
   if (error) {
     alert('Errore: ' + error.message);
   } else {
-    alert('Sondaggio pubblicato con successo!');
-    form.reset();
-    await loadAdminPolls();    
+    if (role === 'admin' && dati.get('is_test') !== 'true' && chiusura.getTime() > Date.now()) {
+  try {
+    const { data, error } = await db.functions.invoke(
+      'send-notification', {
+        body: {
+          title: '🐉 USD MONTI 1967',
+          message: (
+            '🏆 Nuovo sondaggio: ' +
+            dati.get('title').trim() +
+            '\nEntra nella Dragoni App e vota!'
+          ).slice(0, 500),
+          idempotency_key: crypto.randomUUID(),
+          ...(apertura.getTime() > Date.now()
+            ? { send_after: apertura.toISOString() }
+            : {})
+        }
+      }
+    );
+
+    if (error || !data?.success) {
+      throw new Error('Invio non confermato');
+    }
+
+    alert('Sondaggio pubblicato e notifica predisposta!');
+  } catch (err) {
+    alert('Sondaggio pubblicato, ma notifica non confermata.');
+  }
+} else {
+  alert('Sondaggio pubblicato con successo!');
+}
+
+form.reset();
+await loadAdminPolls();   
   }
 };
 async function loadAdminPolls() {
