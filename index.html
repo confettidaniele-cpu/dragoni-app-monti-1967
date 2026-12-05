@@ -731,14 +731,14 @@ $('pollForm').onsubmit = async (e) => {
     return;
   }
 
-  const { error } = await db.from('polls').insert({
+ const { data: nuovoSondaggio, error } = await db.from('polls').insert({
     title: dati.get('title').trim(),
     category: dati.get('category'),
     starts_at: apertura.toISOString(),
     ends_at: chiusura.toISOString(),
 published: true,
 is_test: dati.get('is_test') === 'true'
-  });
+ }).select('id').single();
 
   if (error) {
     alert('Errore: ' + error.message);
@@ -762,9 +762,20 @@ is_test: dati.get('is_test') === 'true'
       }
     );
 
-    if (error || !data?.success) {
-      throw new Error('Invio non confermato');
-    }
+  if (error || !data?.success || !data?.notification_id) {
+  throw new Error('Invio non confermato');
+}
+
+const { data: salvato, error: erroreSalvataggio } = await db
+  .from('polls')
+  .update({ notification_id: data.notification_id })
+  .eq('id', nuovoSondaggio.id)
+  .select('id')
+  .single();
+
+if (erroreSalvataggio || !salvato) {
+  throw new Error('Notifica creata ma ID non salvato');
+}
 
     alert('Sondaggio pubblicato e notifica predisposta!');
   } catch (err) {
@@ -788,7 +799,7 @@ async function loadAdminPolls() {
 
   const { data, error } = await db
     .from('polls')
-   .select('id,title,category,starts_at,ends_at,published,is_test')
+  .select('id,title,category,starts_at,ends_at,published,is_test,notification_id')
     .order('starts_at', { ascending: false });
 
   if (error) {
