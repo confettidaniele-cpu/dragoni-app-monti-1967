@@ -1071,6 +1071,56 @@ visibilita.onclick = async () => {
     alert('Errore: ' + (error?.message || 'Sondaggio non aggiornato'));
     return;
   }
+    if (
+      nuovoStato &&
+      !p.is_test &&
+      !p.notification_id &&
+      new Date(p.starts_at).getTime() > Date.now()
+    ) {
+      const { data: notifica, error: erroreNotifica } =
+        await db.functions.invoke('send-notification', {
+          body: {
+            title: '🐉 USD MONTI 1967',
+            message: '🏆 Nuovo sondaggio: ' + p.title +
+              '\nEntra nella Dragoni App e vota!',
+            idempotency_key: crypto.randomUUID(),
+            send_after: new Date(p.starts_at).toISOString()
+          }
+        });
+
+          if (erroreNotifica || !notifica?.success || !notifica?.notification_id) {
+        alert('Sondaggio pubblicato, ma notifica non programmata.');
+        window.location.reload();
+        return;
+      }
+
+      const { error: erroreSalvataggio } = await db
+        .from('polls')
+               .update({ notification_id: notifica.notification_id })
+        .eq('id', p.id)
+        .select('id')
+        .single();
+
+           if (erroreSalvataggio) {
+        const { data: annullata, error: erroreAnnullamento } =
+          await db.functions.invoke('send-notification', {
+            body: {
+              action: 'cancel',
+              notification_id: notifica.notification_id
+            }
+          });
+
+        if (erroreAnnullamento || !annullata?.cancelled) {
+          alert('Errore salvataggio ID. Verificare la notifica su OneSignal: ' +
+            notifica.notification_id);
+        } else {
+          alert('Sondaggio pubblicato, ma notifica annullata per errore salvataggio ID.');
+        }
+
+        window.location.reload();
+        return;
+      }
+    }
 
   alert(nuovoStato
     ? 'Sondaggio pubblicato con successo!'
