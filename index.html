@@ -55,7 +55,18 @@ small,.muted{color:#627789}.grid{display:grid;grid-template-columns:repeat(auto-
   <p>La casa digitale dei Dragoni · Azzurro e bianco</p>
 </header>
 <main><div id="configNotice" class="notice hide">Versione pronta per la configurazione: inserire URL e chiave pubblica Supabase nel file config.js.</div>
-<nav><button onclick="view('fan')">📱 Tifosi</button><button onclick="view('admin')">🔐 Dirigenti</button></nav>
+<nav style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:18px;">
+  <button type="button" onclick="view('fan')" style="background:linear-gradient(135deg,#008ed6,#0879c3);margin:0;padding:18px 8px;border-radius:15px;text-align:center;">
+    <span style="display:block;font-size:28px;">👥</span>
+    <span style="display:block;font-size:17px;font-weight:800;">TIFOSI</span>
+    <span style="display:block;font-size:12px;font-weight:400;margin-top:5px;">Area pubblica</span>
+  </button>
+  <button type="button" onclick="view('admin')" style="background:linear-gradient(135deg,#00528a,#003568);margin:0;padding:18px 8px;border-radius:15px;text-align:center;">
+    <span style="display:block;font-size:28px;">🔐</span>
+    <span style="display:block;font-size:17px;font-weight:800;">DIRIGENTI</span>
+    <span style="display:block;font-size:12px;font-weight:400;margin-top:5px;">Area riservata</span>
+  </button>
+</nav>
 <section id="fan"><div class="panel"><h2>💙 Forza Monti, forza Dragoni!</h2>Notizie, risultati e prossime partite delle sei categorie.</div>
 
 
