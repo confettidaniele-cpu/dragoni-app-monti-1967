@@ -126,11 +126,26 @@ small,.muted{color:#627789}.grid{display:grid;grid-template-columns:repeat(auto-
 <div class="panel">
   <h2>📅 Prossime partite</h2>
 
-  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:15px">
-    <button type="button" onclick="mostraProssima('seconda')">Seconda Categoria</button>
-    <button type="button" onclick="mostraProssima('juniores')">Juniores U19</button>
-    <button type="button" onclick="mostraProssima('allievi')">Allievi U17</button>
-  </div>
+ 
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:15px;">
+
+  <button type="button" onclick="mostraProssima('seconda')" style="background:linear-gradient(135deg,#008ed6,#00528a);margin:0;padding:14px 5px;border-radius:12px;">
+    <span style="display:block;font-size:24px;">⚽</span>
+    Seconda Categoria
+  </button>
+
+  <button type="button" onclick="mostraProssima('juniores')" style="background:linear-gradient(135deg,#008ed6,#00528a);margin:0;padding:14px 5px;border-radius:12px;">
+    <span style="display:block;font-size:24px;">🐉</span>
+    Juniores U19
+  </button>
+
+  <button type="button" onclick="mostraProssima('allievi')" style="background:linear-gradient(135deg,#008ed6,#00528a);margin:0;padding:14px 5px;border-radius:12px;">
+    <span style="display:block;font-size:24px;">🐲</span>
+    Allievi U17
+  </button>
+
+</div>
+
 
   <iframe
     id="widgetProssima"
