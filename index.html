@@ -1028,6 +1028,38 @@ visibilita.onclick = async () => {
   if (!confirm(nuovoStato
     ? 'Vuoi pubblicare questo sondaggio?'
     : 'Vuoi nascondere questo sondaggio?')) return;
+    if (
+      !nuovoStato &&
+      !p.is_test &&
+      p.notification_id &&
+      new Date(p.starts_at).getTime() > Date.now()
+    ) {
+      const { data: annullamento, error: erroreAnnullamento } =
+        await db.functions.invoke('send-notification', {
+          body: {
+            action: 'cancel',
+            notification_id: p.notification_id
+          }
+        });
+
+      if (erroreAnnullamento || !annullamento?.cancelled) {
+        alert('Errore durante l’annullamento della notifica.');
+        return;
+      }
+
+      const { error: errorePulizia } = await db
+        .from('polls')
+        .update({ notification_id: null })
+        .eq('id', p.id)
+        .eq('notification_id', p.notification_id)
+        .select('id')
+        .single();
+
+      if (errorePulizia) {
+        alert('Notifica annullata, ma errore aggiornamento database.');
+        return;
+      }
+    }
 
   const { data, error } = await db
     .from('polls')
