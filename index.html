@@ -73,16 +73,38 @@ small,.muted{color:#627789}.grid{display:grid;grid-template-columns:repeat(auto-
   <div class="panel">
     <h2>🏆 Campionati USD Monti 1967</h2>
 
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
-      <button type="button" onclick="scegliCampionato('seconda')">Seconda Categoria</button>
-      <button type="button" onclick="scegliCampionato('juniores')">Juniores U19</button>
-      <button type="button" onclick="scegliCampionato('allievi')">Allievi U17</button>
-    </div>
+   
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:15px;">
 
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:15px">
-      <button type="button" onclick="scegliVista('risultati')">⚽ Risultati</button>
-      <button type="button" onclick="scegliVista('classifica')">🏆 Classifica</button>
-    </div>
+  <button type="button" onclick="scegliCampionato('seconda')" style="background:linear-gradient(135deg,#008ed6,#00528a);margin:0;padding:14px 5px;border-radius:12px;">
+    <span style="display:block;font-size:24px;">⚽</span>
+    Seconda Categoria
+  </button>
+
+  <button type="button" onclick="scegliCampionato('juniores')" style="background:linear-gradient(135deg,#008ed6,#00528a);margin:0;padding:14px 5px;border-radius:12px;">
+    <span style="display:block;font-size:24px;">🐉</span>
+    Juniores U19
+  </button>
+
+  <button type="button" onclick="scegliCampionato('allievi')" style="background:linear-gradient(135deg,#008ed6,#00528a);margin:0;padding:14px 5px;border-radius:12px;">
+    <span style="display:block;font-size:24px;">🐲</span>
+    Allievi U17
+  </button>
+
+</div>
+
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:18px;">
+
+  <button type="button" onclick="scegliVista('risultati')" style="background:#003568;margin:0;padding:12px;border-radius:10px;">
+    ⚽ Risultati
+  </button>
+
+  <button type="button" onclick="scegliVista('classifica')" style="background:#003568;margin:0;padding:12px;border-radius:10px;">
+    🏆 Classifica
+  </button>
+
+</div>
+
 
     <h3 id="titoloCampionato">Seconda Categoria - Risultati</h3>
 
