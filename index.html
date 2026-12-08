@@ -897,7 +897,84 @@ modifica.onclick = async () => {
     alert('Errore: ' + (error?.message || 'Sondaggio non aggiornato'));
     return;
   }
+const aggiornaNotifica =
+  role === 'admin' &&
+  p.published &&
+  !p.is_test &&
+  new Date(p.starts_at).getTime() > Date.now() &&
+  (
+    titolo.trim() !== p.title ||
+    inizio.getTime() !== new Date(p.starts_at).getTime()
+  );  
+  if (aggiornaNotifica && p.notification_id) {
+  const { data: annullata, error: erroreAnnullamento } =
+    await db.functions.invoke('send-notification', {
+      body: {
+        action: 'cancel',
+        notification_id: p.notification_id
+      }
+    });
 
+  if (erroreAnnullamento || !annullata?.cancelled) {
+    alert('Sondaggio modificato, ma vecchia notifica non annullata.');
+    await loadAdminPolls();
+    await loadPollResults();
+    return;
+  }
+const { data: azzerato, error: erroreAzzeramento } = await db
+  .from('polls')
+  .update({ notification_id: null })
+  .eq('id', p.id)
+  .eq('notification_id', p.notification_id)
+  .select('id')
+  .single();
+
+if (erroreAzzeramento || !azzerato) {
+  alert('Vecchia notifica annullata, ma ID non azzerato.');
+  await loadAdminPolls();
+  await loadPollResults();
+  return;
+  }
+}
+  if (aggiornaNotifica) {
+  try {
+    const { data: nuova, error: erroreNotifica } =
+      await db.functions.invoke('send-notification', {
+        body: {
+          title: '🐉 USD MONTI 1967',
+          message: (
+            '🏆 Nuovo sondaggio: ' +
+            titolo.trim() +
+            '\nEntra nella Dragoni App e vota!'
+          ).slice(0, 500),
+          idempotency_key: crypto.randomUUID(),
+          ...(inizio.getTime() > Date.now()
+            ? { send_after: inizio.toISOString() }
+            : {})
+        }
+      });
+
+    if (erroreNotifica || !nuova?.success || !nuova?.notification_id) {
+      throw new Error('Nuova notifica non confermata');
+    }
+
+    const { data: salvato, error: erroreSalvataggio } = await db
+      .from('polls')
+      .update({ notification_id: nuova.notification_id })
+      .eq('id', p.id)
+      .select('id')
+      .single();
+
+    if (erroreSalvataggio || !salvato) {
+      throw new Error('ID nuova notifica non salvato');
+    }
+  } catch (err) {
+    alert('Sondaggio modificato, ma riprogrammazione notifica non confermata.');
+    await loadAdminPolls();
+    await loadPollResults();
+    return;
+  }
+}  
   alert('Sondaggio modificato con successo!');
   await loadAdminPolls();
   await loadPollResults();
