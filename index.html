@@ -840,41 +840,243 @@ a.append(el('span',label+': '+(r.title||`${r.home_team} – ${r.away_team}`)+' '
 if (table === 'news') {
   const edit = el('button', '✏️ Modifica', 'secondary');
 
-  edit.onclick = async () => {
-    const title = prompt('Titolo della notizia:', r.title);
-    if (title === null) return;
+ edit.onclick = async () => {
+  const dialog = document.createElement('dialog');
 
-    const category = prompt('Categoria:', r.category);
-    if (category === null) return;
+  dialog.style.cssText = `
+    width:92%;
+    max-width:600px;
+    max-height:85vh;
+    overflow:auto;
+    border:1px solid #90cbea;
+    border-radius:16px;
+    padding:20px;
+    background:#eff8fd;
+    color:#083b66;
+    box-shadow:0 10px 40px #0005;
+  `;
 
-    const body = prompt('Testo della notizia:', r.body);
-    if (body === null) return;
+  dialog.innerHTML = `
+    <h2>✏️ Modifica notizia</h2>
 
-    if (!title.trim() || !category.trim() || !body.trim()) {
-      alert('Compila tutti i campi.');
-      return;
+    <form>
+      <label>Titolo della notizia</label>
+      <input name="title" required
+        style="width:100%;margin-bottom:12px">
+
+      <label>Categoria</label>
+      <select name="category"
+        style="width:100%;margin-bottom:12px">
+      </select>
+
+      <label>Testo della notizia</label>
+      <textarea name="body" rows="8" required
+        style="width:100%;margin-bottom:12px">
+      </textarea>
+
+      <label>Fotografia attuale</label>
+
+      <img id="editNewsPreview"
+        style="display:none;max-width:100%;
+        max-height:220px;margin:12px auto;
+        border-radius:10px">
+
+      <p>Sostituisci fotografia</p>
+
+      <input type="file" name="photo"
+        accept="image/jpeg,image/png">
+
+      <p>
+        <label>
+          <input type="checkbox" name="removePhoto">
+          Rimuovi fotografia attuale
+        </label>
+      </p>
+
+      <button type="submit"
+        style="background:#084777;color:white">
+        💾 Salva modifiche
+      </button>
+
+      <button type="button" class="secondary"
+        id="cancelNewsEdit">
+        Annulla
+      </button>
+    </form>
+  `;
+
+  document.body.appendChild(dialog);
+
+  const form = dialog.querySelector('form');
+  const preview = dialog.querySelector('#editNewsPreview');
+
+  form.elements.title.value = r.title || '';
+  form.elements.body.value = r.body || '';
+
+  const categories = [
+    'Seconda Categoria',
+    'Juniores',
+    'Allievi',
+    'Esordienti',
+    'Pulcini',
+    'Primi Calci',
+    'Società'
+  ];
+
+  if (r.category && !categories.includes(r.category)) {
+    categories.push(r.category);
+  }
+
+  categories.forEach(category => {
+    const option = document.createElement('option');
+    option.value = category;
+    option.textContent = category;
+    form.elements.category.appendChild(option);
+  });
+
+  form.elements.category.value = r.category || categories[0];
+
+  let previewUrl = null;
+
+  function updatePreview(src) {
+    preview.style.display = src ? 'block' : 'none';
+    if (src) preview.src = src;
+    else preview.removeAttribute('src');
+  }
+
+  updatePreview(r.photo_path);
+
+  form.elements.photo.onchange = () => {
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    previewUrl = null;
+
+    const file = form.elements.photo.files[0];
+
+    if (file) {
+      form.elements.removePhoto.checked = false;
+      previewUrl = URL.createObjectURL(file);
+      updatePreview(previewUrl);
+    } else {
+      updatePreview(r.photo_path);
     }
-
-    const { data, error } = await db.from('news')
-      .update({
-        title: title.trim(),
-        category: category.trim(),
-        body: body.trim(),
-        updated_at: new Date().toISOString()
-      })
-      .eq('id', r.id)
-      .select('id');
-
-    if (error || !data?.length) {
-      alert(error?.message || 'Modifica non autorizzata.');
-      return;
-    }
-
-    alert('Notizia modificata correttamente!');
-    await load();
-    await manage();
   };
 
+  form.elements.removePhoto.onchange = () => {
+    if (form.elements.removePhoto.checked) {
+      form.elements.photo.value = '';
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      previewUrl = null;
+      updatePreview(null);
+    } else {
+      updatePreview(r.photo_path);
+    }
+  };
+
+  dialog.querySelector('#cancelNewsEdit').onclick = () => {
+    dialog.close();
+  };
+
+  dialog.addEventListener('close', () => {
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    dialog.remove();
+  });
+
+  let saving = false;
+
+  dialog.addEventListener('cancel', e => {
+    if (saving) e.preventDefault();
+  });
+
+  form.onsubmit = async e => {
+    e.preventDefault();
+
+    if (saving) return;
+
+    const saveButton = form.querySelector('[type="submit"]');
+    const cancelButton = dialog.querySelector('#cancelNewsEdit');
+
+    saving = true;
+    saveButton.disabled = true;
+    cancelButton.disabled = true;
+    saveButton.textContent = 'Salvataggio...';
+
+    try {
+      const title = form.elements.title.value.trim();
+      const category = form.elements.category.value;
+      const body = form.elements.body.value.trim();
+
+      if (!title || !category || !body) {
+        throw Error('Compila tutti i campi.');
+      }
+
+      let photoPath = r.photo_path || null;
+
+      const file = form.elements.photo.files[0];
+
+      if (form.elements.removePhoto.checked) {
+        photoPath = null;
+      }
+
+      if (file && file.size > 0) {
+        if (
+          file.size > 2 * 1024 * 1024 ||
+          !['image/jpeg','image/png'].includes(file.type)
+        ) {
+          throw Error('Foto JPG o PNG, massimo 2 MB');
+        }
+
+        const path = crypto.randomUUID() +
+          (file.type === 'image/png' ? '.png' : '.jpg');
+
+        const { error: uploadError } = await db.storage
+          .from('news-photos')
+          .upload(path, file, {
+            contentType: file.type
+          });
+
+        if (uploadError) throw uploadError;
+
+        photoPath = db.storage
+          .from('news-photos')
+          .getPublicUrl(path).data.publicUrl;
+      }
+
+      const { data, error } = await db.from('news')
+        .update({
+          title: title,
+          category: category,
+          body: body,
+          photo_path: photoPath,
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', r.id)
+        .select('id');
+
+      if (error || !data?.length) {
+        throw Error(
+          error?.message || 'Modifica non autorizzata.'
+        );
+      }
+
+      dialog.close();
+
+      alert('Notizia modificata correttamente!');
+
+      await load();
+      await manage();
+
+    } catch (err) {
+      alert(err.message);
+    } finally {
+      saving = false;
+      saveButton.disabled = false;
+      cancelButton.disabled = false;
+      saveButton.textContent = '💾 Salva modifiche';
+    }
+  };
+
+  dialog.showModal();
+};
   a.insertBefore(edit, b);
 }
   b.onclick=async()=>{if(!confirm('Eliminare questo contenuto?'))return;let {error}=await db.from(table).delete().eq('id',r.id);$('message').textContent=error?error.message:'Eliminato';await load()};
