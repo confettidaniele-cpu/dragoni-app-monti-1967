@@ -1288,19 +1288,68 @@ elimina.style.cssText = 'background:#dc3545;color:white;padding:8px 12px;border-
 elimina.onclick = async () => {
   if (!confirm('Vuoi eliminare ' + p.full_name + '?')) return;
 
-  const { data, error } = await db
-    .from('players')
-    .update({ active: false })
-    .eq('id', p.id)
-    .select('id');
+  elimina.disabled = true;
 
-  if (error || !data?.length) {
-    alert('Errore: ' + (error?.message || 'Giocatore non aggiornato'));
-    return;
+  try {
+    const { data, error } = await db
+      .from('players')
+      .update({ active: false, photo_url: null })
+      .eq('id', p.id)
+      .select('id');
+
+    if (error || !data?.length) {
+      throw new Error(error?.message || 'Giocatore non aggiornato');
+    }
+
+    let message = 'Giocatore disattivato con successo!';
+
+    if (p.photo_url) {
+      try {
+        const bucket = db.storage.from('foto-giocatori');
+        const base = bucket.getPublicUrl('').data.publicUrl;
+
+        if (p.photo_url.startsWith(base)) {
+          const oldFile = decodeURIComponent(
+            p.photo_url.slice(base.length)
+          );
+
+          if (oldFile && !oldFile.includes('/')) {
+            const { data: refs, error: checkError } = await db
+              .from('players')
+              .select('id')
+              .eq('photo_url', p.photo_url)
+              .limit(1);
+
+            if (checkError) throw checkError;
+
+            if (refs.length === 0) {
+              const { data: removed, error: deleteError } =
+                await bucket.remove([oldFile]);
+
+              if (deleteError) throw deleteError;
+
+              if (!removed?.length) {
+                throw new Error('Rimozione foto non confermata');
+              }
+
+              message = 'Giocatore disattivato e fotografia eliminata!';
+            }
+          }
+        }
+      } catch (err) {
+        console.warn('Pulizia foto giocatore:', err);
+        message = 'Giocatore disattivato, ma pulizia foto non riuscita.';
+      }
+    }
+
+    alert(message);
+    await loadPlayers();
+
+  } catch (err) {
+    alert('Errore: ' + err.message);
+  } finally {
+    elimina.disabled = false;
   }
-
-  alert('Giocatore disattivato con successo!');
-  await loadPlayers();
 };
 modifica.onclick = async () => {
   const nome = prompt('Nome e cognome:', p.full_name);
