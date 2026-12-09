@@ -1111,7 +1111,76 @@ if (r.photo_path && r.photo_path !== photoPath) {
 };
   a.insertBefore(edit, b);
 }
-  b.onclick=async()=>{if(!confirm('Eliminare questo contenuto?'))return;let {error}=await db.from(table).delete().eq('id',r.id);$('message').textContent=error?error.message:'Eliminato';await load()};
+b.onclick = async () => {
+  if (!confirm('Eliminare questo contenuto?')) return;
+
+  b.disabled = true;
+
+  try {
+    const { data, error } = await db
+      .from(table)
+      .delete()
+      .eq('id', r.id)
+      .select('*');
+
+    if (error || !data?.length) {
+      throw Error(error?.message || 'Eliminazione non autorizzata.');
+    }
+
+    let message = 'Eliminato correttamente';
+
+    if (table === 'news' && data[0].photo_path) {
+      try {
+        const oldPhoto = data[0].photo_path;
+        const bucket = db.storage.from('news-photos');
+        const base = bucket.getPublicUrl('').data.publicUrl;
+
+        if (oldPhoto.startsWith(base)) {
+          const oldFile = decodeURIComponent(
+            oldPhoto.slice(base.length)
+          );
+
+          if (oldFile && !oldFile.includes('/')) {
+            const { data: refs, error: checkError } =
+              await db.from('news')
+                .select('id')
+                .eq('photo_path', oldPhoto)
+                .limit(1);
+
+            if (checkError) throw checkError;
+
+            if (refs.length === 0) {
+              const { data: removed, error: deleteError } =
+                await bucket.remove([oldFile]);
+
+              if (deleteError) throw deleteError;
+
+              if (!removed?.length) {
+                throw Error('Rimozione foto non confermata');
+              }
+
+              message = 'Notizia e fotografia eliminate';
+            }
+          }
+        }
+      } catch (err) {
+        console.warn('Pulizia fotografia:', err);
+        message = 'Notizia eliminata, pulizia foto non riuscita';
+        alert(message);
+      }
+    }
+
+    $('message').textContent = message;
+
+    await load();
+    await manage();
+
+  } catch (err) {
+    alert(err.message);
+  } finally {
+    b.disabled = false;
+  }
+};
 target.append(a);
 }}}
 
