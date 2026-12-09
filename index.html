@@ -387,7 +387,36 @@ for(let [table,id] of [['news','newsList'],['fixtures','fixturesList']]){
 let {data,error}=await db.from(table).select('*').order(table==='news'?'created_at':'match_date',{ascending:false}).limit(100);
 target.replaceChildren();if(error){target.append(el('p','Errore caricamento: '+error.message));continue}
 if(!data.length)target.append(el('p','Nessun contenuto pubblicato.','muted'));
-for(let r of data){if(table==='news')row(target,[r.title,r.category,r.body],r.photo_url);
+
+for(let r of data){
+  if(table==='news'){
+    row(target,[r.title,r.category,r.body],r.photo_url);
+
+    const articolo = target.lastElementChild;
+    const dataNotizia = new Date(r.created_at);
+
+    if(r.created_at && !isNaN(dataNotizia.getTime())){
+      const data = dataNotizia.toLocaleDateString('it-IT',{
+        day:'numeric',
+        month:'long',
+        year:'numeric',
+        timeZone:'Europe/Rome'
+      });
+
+      const ora = dataNotizia.toLocaleTimeString('it-IT',{
+        hour:'2-digit',
+        minute:'2-digit',
+        timeZone:'Europe/Rome'
+      });
+
+      const pubblicazione = document.createElement('div');
+      pubblicazione.textContent = '📅 ' + data + ' – ore ' + ora;
+      pubblicazione.style.cssText = 'font-size:12px;color:#627789;margin:0 0 8px;';
+
+      articolo.querySelector('h3').after(pubblicazione);
+    }
+  }
+
 if(table==='results' && r.home_team?.toLowerCase().includes('monti') || table==='results' && r.away_team?.toLowerCase().includes('monti')) {
   if(!target.querySelector('article')) {
   target.replaceChildren();
