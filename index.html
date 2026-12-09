@@ -1915,13 +1915,31 @@ elimina.textContent = '🗑️ Elimina';
 elimina.style.background = '#dc2626';
 elimina.style.marginRight = '8px';
 elimina.onclick = async () => {
-  if (!confirm('Vuoi eliminare definitivamente questo sondaggio di prova e tutti i suoi voti?')) return;
+ if (!confirm('ATTENZIONE: vuoi eliminare definitivamente questo sondaggio e tutti i suoi voti? Questa operazione è irreversibile.')) return;
+if (role !== 'admin') return;
 
+if (
+  !p.is_test &&
+  p.notification_id &&
+  new Date(p.starts_at).getTime() > Date.now()
+) {
+  const { data: annullata, error: erroreAnnullamento } =
+    await db.functions.invoke('send-notification', {
+      body: {
+        action: 'cancel',
+        notification_id: p.notification_id
+      }
+    });
+
+  if (erroreAnnullamento || !annullata?.cancelled) {
+    alert('Impossibile annullare la notifica programmata. Sondaggio non eliminato.');
+    return;
+  }
+}  
   const { data, error } = await db
     .from('polls')
     .delete()
     .eq('id', p.id)
-    .eq('is_test', true)
     .select('id');
 
   if (error || !data?.length) {
@@ -1933,8 +1951,9 @@ elimina.onclick = async () => {
   window.location.reload();
 };
 
-elimina.disabled = p.is_test !== true;
-elimina.style.display = p.is_test === true ? '' : 'none';riga.appendChild(elimina);    
+elimina.disabled = role !== 'admin';
+elimina.style.display = role === 'admin' ? '' : 'none';
+riga.appendChild(elimina);    
     target.appendChild(riga);
   }
 }
