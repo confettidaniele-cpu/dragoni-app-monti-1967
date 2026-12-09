@@ -560,7 +560,7 @@ if(!data.length)target.append(el('p','Nessun contenuto pubblicato.','muted'));
 
 for(let r of data){
   if(table==='news'){
-    row(target,[r.title,r.category,r.body],r.photo_url);
+   row(target,[r.title,r.category,r.body],r.photo_path);
 
 const articolo = target.lastElementChild;
 articolo.dataset.categoria = r.category || '';
@@ -797,7 +797,7 @@ let obj=values(e.target),file=e.target.elements.photo.files[0];
 if(file){if(file.size>2*1024*1024||!['image/jpeg','image/png'].includes(file.type))throw Error('Foto JPG o PNG, massimo 2 MB');
 let path=crypto.randomUUID()+'.'+(file.type==='image/png'?'png':'jpg');
 let {error}=await db.storage.from('news-photos').upload(path,file,{contentType:file.type});if(error)throw Error(error.message);
-obj.photo_url=db.storage.from('news-photos').getPublicUrl(path).data.publicUrl;
+obj.photo_path=db.storage.from('news-photos').getPublicUrl(path).data.publicUrl;
 }
 await saveRecord('news', obj);
 e.target.reset();
