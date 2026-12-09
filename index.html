@@ -238,7 +238,30 @@ small,.muted{color:#627789}.grid{display:grid;grid-template-columns:repeat(auto-
     📰 Notizie USD Monti 1967
   </h2>
 
-  <div id="newsList"></div>
+  
+<div style="background:#edf7fd;padding:12px;border-radius:10px;margin:15px 0;">
+
+  <label for="newsFilter" style="color:#003568;font-weight:bold;font-size:15px;">
+    🔎 Filtra le notizie per categoria
+  </label>
+
+  <select id="newsFilter" style="width:100%;box-sizing:border-box;padding:12px;margin:8px 0 0;border:1px solid #29b6f6;border-radius:8px;background:white;color:#003568;font-size:15px;">
+
+    <option value="">Tutte le categorie</option>
+    <option value="Seconda Categoria">Seconda Categoria</option>
+    <option value="Juniores">Juniores U19</option>
+    <option value="Allievi">Allievi U17</option>
+    <option value="Esordienti">Esordienti</option>
+    <option value="Pulcini">Pulcini</option>
+    <option value="Primi Calci">Primi Calci</option>
+    <option value="Società">Società</option>
+
+  </select>
+
+</div>
+
+<div id="newsList"></div>
+
 
 </div>
 
@@ -379,7 +402,33 @@ let role=null;
 function view(which){$('fan').classList.toggle('hide',which!=='fan');$('admin').classList.toggle('hide',which!=='admin');window.scrollTo(0,0)}
 function el(tag,txt,cls){let n=document.createElement(tag);if(txt!==undefined)n.textContent=txt;if(cls)n.className=cls;return n}
 function row(parent,lines,img){let a=el('article');if(img){let i=el('img');i.src=img;i.alt='Foto della notizia';a.append(i)}lines.forEach((t,j)=>a.append(el(j===0?'h3':'p',t)));parent.append(a)}
+function filtraNotizie(){
+  const categoria = document.getElementById('newsFilter').value;
+  const lista = document.getElementById('newsList');
+  const articoli = lista.querySelectorAll('article');
+  let visibili = 0;
+
+  articoli.forEach(articolo => {
+    const mostra = !categoria || articolo.dataset.categoria === categoria;
+    articolo.hidden = !mostra;
+    if(mostra) visibili++;
+  });
+
+  document.getElementById('newsFilterEmpty')?.remove();
+
+  if(categoria && visibili === 0 && articoli.length > 0){
+    const messaggio = document.createElement('p');
+    messaggio.id = 'newsFilterEmpty';
+    messaggio.textContent = 'Nessuna notizia disponibile per questa categoria.';
+    messaggio.style.cssText = 'text-align:center;color:#627789;padding:20px;';
+    lista.append(messaggio);
+  }
+}
+
+document.getElementById('newsFilter').addEventListener('change', filtraNotizie);
+
 async function load(){
+
 if(!db)return;
 for(let [table,id] of [['news','newsList'],['fixtures','fixturesList']]){
   let target = $(id);
@@ -392,7 +441,10 @@ for(let r of data){
   if(table==='news'){
     row(target,[r.title,r.category,r.body],r.photo_url);
 
-    const articolo = target.lastElementChild;
+const articolo = target.lastElementChild;
+articolo.dataset.categoria = r.category || '';
+articolo.hidden = !!document.getElementById('newsFilter').value && articolo.dataset.categoria !== document.getElementById('newsFilter').value;
+
     const dataNotizia = new Date(r.created_at);
 
     if(r.created_at && !isNaN(dataNotizia.getTime())){
@@ -471,7 +523,9 @@ target.append(articolo);
   }
 }
 if(table==='fixtures')row(target,[`${r.home_team} – ${r.away_team}`,`${r.category} · ${r.match_date} ore ${r.match_time?.slice(0,5) || ''} · ${r.venue}`]);}
-}await manage();
+}
+filtraNotizie();
+await manage();
 }
 db.auth.onAuthStateChange((event) => {
   if (event === 'PASSWORD_RECOVERY') {
