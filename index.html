@@ -481,7 +481,26 @@ const db=ready?supabase.createClient(window.DRAGONI_CONFIG.url,window.DRAGONI_CO
 if(!db)$('configNotice').classList.remove('hide');
 let role=null;
 function view(which){$('fan').classList.toggle('hide',which!=='fan');$('admin').classList.toggle('hide',which!=='admin');window.scrollTo(0,0)}
-function apriPannelloAdmin(nome) {
+function tornaMenuAdmin() {
+  document.querySelectorAll('.adminSection').forEach(p => {
+    p.classList.add('hide');
+  });
+
+  document.getElementById('adminMenu').scrollIntoView({
+    behavior: 'smooth',
+    block: 'start'
+  });
+}
+
+document.querySelectorAll('.adminSection').forEach(p => {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.textContent = '⬅ Torna al menu dirigenti';
+  btn.style.cssText = 'background:#003568;color:white;width:100%;padding:12px;border-radius:10px;margin-bottom:15px;font-weight:bold;';
+  btn.onclick = tornaMenuAdmin;
+  p.prepend(btn);
+});
+  function apriPannelloAdmin(nome) {
   const pannelli = {
     news: 'adminNews',
     results: 'adminResults',
