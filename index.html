@@ -1057,7 +1057,39 @@ if (table === 'news') {
           error?.message || 'Modifica non autorizzata.'
         );
       }
+// Pulizia della vecchia fotografia
+if (r.photo_path && r.photo_path !== photoPath) {
+  try {
+    const bucket = db.storage.from('news-photos');
+    const base = bucket.getPublicUrl('').data.publicUrl;
 
+    if (r.photo_path.startsWith(base)) {
+      const oldFile = decodeURIComponent(
+        r.photo_path.slice(base.length)
+      );
+
+      if (oldFile && !oldFile.includes('/')) {
+        const { data: refs, error: checkError } =
+          await db.from('news')
+            .select('id')
+            .eq('photo_path', r.photo_path)
+            .limit(1);
+
+        if (checkError) throw checkError;
+
+        if (refs.length === 0) {
+          const { error: deleteError } =
+            await bucket.remove([oldFile]);
+
+          if (deleteError) throw deleteError;
+        }
+      }
+    }
+  } catch (err) {
+    console.warn('Pulizia fotografia:', err);
+    alert('Notizia salvata, ma pulizia foto non riuscita.');
+  }
+}     
       dialog.close();
 
       alert('Notizia modificata correttamente!');
