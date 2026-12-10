@@ -344,10 +344,11 @@ function mostraProssima(campionato) {
 </script>
 
   
-<section id="admin" class="hide"><div class="panel"><h2>Accesso dirigenti</h2><div id="login">
+<section id="admin" class="hide"><div class="panel"><h2>Accesso tifosi e dirigenti</h2><div id="login">
 <label>Email</label><input id="email" type="email" autocomplete="username">
 <label>Password</label><input id="password" type="password" autocomplete="current-password">
-<button id="loginBtn">Accedi</button></div><div id="logged" class="hide"><span id="roleText"></span><button class="secondary" id="logoutBtn">Esci</button></div><p id="message" role="status"></p></div>
+<button id="loginBtn">Accedi</button>
+<button type="button" id="registerBtn" class="secondary">Registrati</button></div><div id="logged" class="hide"><span id="roleText"></span><button class="secondary" id="logoutBtn">Esci</button></div><p id="message" role="status"></p></div>
 <button type="button" class="secondary" id="forgotPasswordBtn">Password dimenticata?</button><div id="editor" class="hide">
   
 <div id="adminMenu" class="panel">
@@ -672,7 +673,43 @@ await loadPlayers();
 await loadAdminPolls();
   }
 $('loginBtn').onclick=async()=>{if(!db)return;let {error}=await db.auth.signInWithPassword({email:$('email').value,password:$('password').value});$('message').textContent=error?error.message:'Accesso effettuato';await refreshAuth()};
-$('forgotPasswordBtn').onclick = async () => {
+  $('registerBtn').onclick = async () => {
+  if (!db) return;
+
+  const email = $('email').value.trim();
+  const password = $('password').value;
+
+  if (!email || !$('email').checkValidity()) {
+    alert('Inserisci un indirizzo email valido.');
+    return;
+  }
+
+  if (password.length < 8) {
+    alert('La password deve avere almeno 8 caratteri.');
+    return;
+  }
+
+  $('registerBtn').disabled = true;
+
+  try {
+    const { error } = await db.auth.signUp({
+      email: email,
+      password: password,
+      options: {
+        emailRedirectTo: window.location.origin + window.location.pathname
+      }
+    });
+
+    if (error) {
+      alert('Errore: ' + error.message);
+    } else {
+      alert('Richiesta di registrazione inviata! Controlla la tua email per confermare il tuo account.');
+      $('password').value = '';
+    }
+  } finally {
+    $('registerBtn').disabled = false;
+  }
+};$('forgotPasswordBtn').onclick = async () => {
   if (!db) return;
   const email = $('email').value.trim();
   if (!email) {
