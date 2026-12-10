@@ -1918,6 +1918,11 @@ elimina.onclick = async () => {
  if (!confirm('ATTENZIONE: vuoi eliminare definitivamente questo sondaggio e tutti i suoi voti? Questa operazione è irreversibile.')) return;
 if (role !== 'admin') return;
 
+if (p.is_test !== true) {
+  alert('I sondaggi ufficiali sono protetti e non possono essere eliminati. Puoi utilizzare il pulsante Nascondi.');
+  return;
+}
+
 if (
   !p.is_test &&
   p.notification_id &&
