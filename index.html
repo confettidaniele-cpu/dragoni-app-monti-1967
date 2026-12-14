@@ -836,6 +836,7 @@ let path=crypto.randomUUID()+'.'+(file.type==='image/png'?'png':'jpg');
 let {error}=await db.storage.from('news-photos').upload(path,file,{contentType:file.type});if(error)throw Error(error.message);
 obj.photo_path=db.storage.from('news-photos').getPublicUrl(path).data.publicUrl;
 }
+obj.published = true;
 await saveRecord('news', obj);
 e.target.reset();
 $('message').textContent = 'Notizia pubblicata';
