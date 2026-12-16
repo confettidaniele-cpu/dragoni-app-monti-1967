@@ -500,7 +500,26 @@ function mostraProssima(campionato) {
     <button type="button" id="saveNewPassword">Salva nuova password</button>
     <p id="resetMessage" role="status"></p>
   </div>
-</section></main>
+
+</section>
+
+<footer style="text-align:center;margin:30px 0 15px;padding:20px 10px;border-top:2px solid #29b6f6;color:#003568;">
+  <div style="font-size:14px;font-weight:800;">
+    🐉 DRAGONI APP MONTI 1967
+  </div>
+  <div style="font-size:12px;margin-top:8px;">
+    Creator
+  </div>
+  <div style="font-size:18px;font-weight:700;font-style:italic;">
+    Daniele Confetti (Il Ghi)
+  </div>
+  <div style="font-size:11px;color:#627789;margin-top:8px;">
+    © 2026 · U.S.D. Monti 1967
+  </div>
+</footer>
+
+</main>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script><script src="config.js"></script><script>
 const $=id=>document.getElementById(id), categories=['Seconda Categoria','Juniores','Allievi','Esordienti','Pulcini','Primi Calci','Società'];
 document.querySelectorAll('select[name=category]').forEach(s=>s.innerHTML=categories.map(c=>`<option>${c}</option>`).join(''));
