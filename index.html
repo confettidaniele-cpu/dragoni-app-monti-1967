@@ -144,6 +144,20 @@ small,.muted{color:#627789}.grid{display:grid;grid-template-columns:repeat(auto-
   </button>
 </nav>
 <section id="fan"><div class="panel"><h2>💙 Forza Monti, forza Dragoni!</h2>Notizie, risultati e prossime partite delle sei categorie.</div>
+<div class="panel" id="fanAccount">
+  <h2 style="background:linear-gradient(135deg,#29b6f6,#003568);color:white;padding:16px;border-radius:12px;text-align:center;">🐉 AREA TIFOSI</h2>
+  <div id="fanLogin">
+    <p>Entra nella famiglia dei Dragoni! Accedi o registrati per votare.</p>
+    <label for="fanEmail">Email</label><input id="fanEmail" type="email" autocomplete="username">
+    <label for="fanPassword">Password</label><input id="fanPassword" type="password" autocomplete="current-password">
+    <button type="button" id="fanLoginBtn">Accedi come tifoso</button>
+    <button type="button" id="registerBtn" class="secondary">Registrati gratuitamente</button>
+    <button type="button" id="fanForgotBtn" class="secondary">Password dimenticata?</button>
+    <p class="muted">Puoi consultare i contenuti pubblici anche senza registrarti.</p>
+  </div>
+  <div id="fanLogged" class="hide"><p id="fanRoleText"></p><button type="button" id="fanLogoutBtn" class="secondary">Esci</button></div>
+  <p id="fanMessage" role="status"></p>
+</div>
 
 
   <div class="panel">
@@ -344,12 +358,16 @@ function mostraProssima(campionato) {
 </script>
 
   
-<section id="admin" class="hide"><div class="panel"><h2>Accesso tifosi e dirigenti</h2><div id="login">
-<label>Email</label><input id="email" type="email" autocomplete="username">
-<label>Password</label><input id="password" type="password" autocomplete="current-password">
-<button id="loginBtn">Accedi</button>
-<button type="button" id="registerBtn" class="secondary">Registrati</button></div><div id="logged" class="hide"><span id="roleText"></span><button class="secondary" id="logoutBtn">Esci</button></div><p id="message" role="status"></p></div>
-<button type="button" class="secondary" id="forgotPasswordBtn">Password dimenticata?</button><div id="editor" class="hide">
+<section id="admin" class="hide"><div class="panel"><h2>🔐 Accesso dirigenti</h2><div id="login">
+<p>Accesso riservato agli utenti autorizzati dalla società.</p>
+<label for="email">Email</label><input id="email" type="email" autocomplete="username">
+<label for="password">Password</label><input id="password" type="password" autocomplete="current-password">
+<button type="button" id="loginBtn">Accedi come dirigente</button>
+<button type="button" class="secondary" id="forgotPasswordBtn">Password dimenticata?</button></div>
+<div id="logged" class="hide"><span id="roleText"></span><button type="button" class="secondary" id="logoutBtn">Esci</button></div>
+<div id="staffDenied" class="hide"><p>Accesso riservato ai dirigenti. Il tuo account non dispone dei permessi necessari.</p><button type="button" onclick="view('fan')">Torna all’Area Tifosi</button><button type="button" id="switchAccountBtn" class="secondary">Esci e cambia account</button></div>
+<p id="message" role="status"></p></div>
+<div id="editor" class="hide">
   
 <div id="adminMenu" class="panel">
 
@@ -481,7 +499,7 @@ const ready=window.DRAGONI_CONFIG?.url?.startsWith('https://')&&window.DRAGONI_C
 const db=ready?supabase.createClient(window.DRAGONI_CONFIG.url,window.DRAGONI_CONFIG.anonKey):null;
 if(!db)$('configNotice').classList.remove('hide');
 let role=null;
-function view(which){$('fan').classList.toggle('hide',which!=='fan');$('admin').classList.toggle('hide',which!=='admin');window.scrollTo(0,0)}
+function view(which){if(recoveryActive)return;$('fan').classList.toggle('hide',which!=='fan');$('admin').classList.toggle('hide',which!=='admin');window.scrollTo(0,0)}
 function tornaMenuAdmin() {
   document.querySelectorAll('.adminSection').forEach(p => {
     p.classList.add('hide');
@@ -555,7 +573,9 @@ if(!db)return;
 for(let [table,id] of [['news','newsList'],['fixtures','fixturesList']]){
   let target = $(id);
   if (!target) continue;
-let {data,error}=await db.from(table).select('*').order(table==='news'?'created_at':'match_date',{ascending:false}).limit(100);
+let query=db.from(table).select('*');
+if(table==='news')query=query.eq('published',true);
+let {data,error}=await query.order(table==='news'?'created_at':'match_date',{ascending:false}).limit(100);
 target.replaceChildren();if(error){target.append(el('p','Errore caricamento: '+error.message));continue}
 if(!data.length)target.append(el('p','Nessun contenuto pubblicato.','muted'));
 
@@ -649,106 +669,137 @@ if(table==='fixtures')row(target,[`${r.home_team} – ${r.away_team}`,`${r.categ
 filtraNotizie();
 await manage();
 }
-db.auth.onAuthStateChange((event) => {
+let recoveryActive = false;
+let authBusy = false;
+let authRefreshId = 0;
+const staffAccess = r => ['admin','redattore','lettura'].includes(r);
+const canEdit = r => ['admin','redattore'].includes(r);
+const hide = (id, value) => $(id).classList.toggle('hide', value);
+
+async function refreshAuth() {
+  if (!db || recoveryActive) return;
+  const request = ++authRefreshId;
+  role = null;
+  hide('editor', true);
+  const {data, error} = await db.auth.getUser();
+  const user = error ? null : data?.user;
+  let nextRole = null;
+  let roleError = null;
+  if (user) {
+    const result = await db.from('staff_roles').select('role').eq('user_id',user.id).maybeSingle();
+    nextRole = result.data?.role || null;
+    roleError = result.error;
+  }
+  if (request !== authRefreshId || recoveryActive) return;
+  role = roleError ? null : nextRole;
+  const staff = !!user && staffAccess(role);
+  hide('fanLogin', !!user);
+  hide('fanLogged', !user);
+  $('fanRoleText').textContent = user ? 'Accesso: ' + user.email : '';
+  hide('login', !!user);
+  hide('logged', !staff);
+  hide('staffDenied', !user || staff);
+  hide('editor', !canEdit(role));
+  $('roleText').textContent = staff ? `Accesso: ${user.email} · Ruolo: ${role}` : '';
+  if (roleError) $('message').textContent = 'Impossibile verificare i permessi. Riprova più tardi.';
+  else if (role === 'lettura') $('message').textContent = 'Accesso dirigente in sola lettura. Nessuna modifica consentita.';
+  await manage();
+  await loadPlayers();
+  await loadAdminPolls();
+  await load();
+  await loadPolls();
+}
+
+if (db) db.auth.onAuthStateChange((event) => {
   if (event === 'PASSWORD_RECOVERY') {
-alert('Recupero password riconosciuto!');
-    view('admin');
-$('resetPasswordForm').classList.remove('hide');
-$('resetPasswordForm').scrollIntoView({ behavior: 'smooth', block: 'start' });
-    $('login').classList.add('hide');
-    $('editor').classList.add('hide');
+    recoveryActive = true;
+    ++authRefreshId;
+    role = null;
+    hide('fan', true); hide('admin', true); hide('editor', true);
+    hide('resetPasswordForm', false);
+    $('resetPasswordForm').scrollIntoView({behavior:'smooth',block:'start'});
+  } else if (['SIGNED_IN','SIGNED_OUT','USER_UPDATED'].includes(event)) {
+    setTimeout(() => { if (!authBusy && !recoveryActive) refreshAuth().catch(console.error); }, 0);
   }
-}); 
-  async function refreshAuth(){
-   if (!db) return;
-const resetForm = $('resetPasswordForm');
-if (resetForm && !resetForm.classList.contains('hide')) return;
-const {data:{user}}=await db.auth.getUser();role=null;
-if(user){let {data}=await db.from('staff_roles').select('role').eq('user_id',user.id).maybeSingle();role=data?.role||null}
-$('login').classList.toggle('hide',!!user);$('logged').classList.toggle('hide',!user);
-$('editor').classList.toggle('hide',!['admin','redattore'].includes(role));
-$('roleText').textContent=user?`Accesso: ${user.email} · Ruolo: ${role||'non assegnato'}`:'';
-await manage();
-await loadPlayers();
-await loadAdminPolls();
+});
+
+async function loginArea(area) {
+  if (!db || authBusy || recoveryActive) return;
+  const fan = area === 'fan';
+  const email = $(fan ? 'fanEmail' : 'email');
+  const password = $(fan ? 'fanPassword' : 'password');
+  const message = $(fan ? 'fanMessage' : 'message');
+  if (!email.value.trim() || !email.checkValidity() || !password.value) {
+    message.textContent = 'Inserisci email e password valide.'; return;
   }
-$('loginBtn').onclick=async()=>{if(!db)return;let {error}=await db.auth.signInWithPassword({email:$('email').value,password:$('password').value});$('message').textContent=error?error.message:'Accesso effettuato';await refreshAuth()};
-  $('registerBtn').onclick = async () => {
-  if (!db) return;
-
-  const email = $('email').value.trim();
-  const password = $('password').value;
-
-  if (!email || !$('email').checkValidity()) {
-    alert('Inserisci un indirizzo email valido.');
-    return;
-  }
-
-  if (password.length < 8) {
-    alert('La password deve avere almeno 8 caratteri.');
-    return;
-  }
-
-  $('registerBtn').disabled = true;
-
+  authBusy = true;
   try {
-    const { error } = await db.auth.signUp({
-      email: email,
-      password: password,
-      options: {
-        emailRedirectTo: window.location.origin + window.location.pathname
-      }
-    });
-
-    if (error) {
-      alert('Errore: ' + error.message);
-    } else {
-      alert('Richiesta di registrazione inviata! Controlla la tua email per confermare il tuo account.');
-      $('password').value = '';
-    }
-  } finally {
-    $('registerBtn').disabled = false;
-  }
-};$('forgotPasswordBtn').onclick = async () => {
-  if (!db) return;
-  const email = $('email').value.trim();
-  if (!email) {
-    alert('Inserisci prima la tua email');
-    return;
-  }const { error } = await db.auth.resetPasswordForEmail(email, {
-    redirectTo: window.location.origin + window.location.pathname
-  });
-
-  if (error) {
-    alert('Errore: ' + error.message);
-  } else {
-   alert('Se l’indirizzo è registrato, riceverai un’email per reimpostare la password.');
-  }
-};
-
-$('logoutBtn').onclick = async () => {
-  await db.auth.signOut();
-  await refreshAuth();
-};
-$('saveNewPassword').onclick = async () => {
-  const password = $('newPassword').value;
-
-  if (password.length < 8) {
-    alert('La password deve avere almeno 8 caratteri.');
-    return;
-  }
-
-  const { error } = await db.auth.updateUser({
-    password: password
-  });
-
-  if (error) {
-    alert('Errore: ' + error.message);
-  } else {
-    alert('Password aggiornata con successo!');
-    $('resetPasswordForm').classList.add('hide');
+    const {error} = await db.auth.signInWithPassword({email:email.value.trim(),password:password.value});
+    if (error) throw error;
+    password.value = '';
     await refreshAuth();
-  }
+    if (!fan && !staffAccess(role)) {
+      message.textContent = 'Accesso dirigenti non autorizzato. Puoi utilizzare l’Area Tifosi.';
+    } else message.textContent = 'Accesso effettuato.';
+  } catch (error) { message.textContent = error.message; }
+  finally { authBusy = false; }
+}
+$('loginBtn').onclick = () => loginArea('admin');
+$('fanLoginBtn').onclick = () => loginArea('fan');
+$('registerBtn').onclick = async () => {
+  if (!db || authBusy || recoveryActive) return;
+  const email = $('fanEmail').value.trim(), password = $('fanPassword').value;
+  if (!email || !$('fanEmail').checkValidity()) { alert('Inserisci un indirizzo email valido.'); return; }
+  if (password.length < 8) { alert('La password deve avere almeno 8 caratteri.'); return; }
+  authBusy = true; $('registerBtn').disabled = true;
+  try {
+    const {data,error} = await db.auth.signUp({email,password,options:{emailRedirectTo:window.location.origin + window.location.pathname}});
+    if (error) throw error;
+    $('fanPassword').value = '';
+    $('fanMessage').textContent = data?.session ? 'Registrazione completata.' : 'Controlla la tua email per confermare il tuo account.';
+    if (data?.session) await refreshAuth();
+  } catch (error) { $('fanMessage').textContent = error.message; }
+  finally { authBusy = false; $('registerBtn').disabled = false; }
+};
+async function recoverPassword(area) {
+  if (!db || authBusy || recoveryActive) return;
+  const input = $(area === 'fan' ? 'fanEmail' : 'email');
+  if (!input.value.trim() || !input.checkValidity()) { alert('Inserisci prima una email valida.'); return; }
+  const {error} = await db.auth.resetPasswordForEmail(input.value.trim(),{redirectTo:window.location.origin + window.location.pathname});
+  alert(error ? error.message : 'Se l’indirizzo è registrato, riceverai un’email per reimpostare la password.');
+}
+$('forgotPasswordBtn').onclick = () => recoverPassword('admin');
+$('fanForgotBtn').onclick = () => recoverPassword('fan');
+async function logoutAccount() {
+  if (!db || authBusy) return;
+  authBusy = true;
+  try {
+    const {error} = await db.auth.signOut();
+    if (error) throw error;
+    $('message').textContent = ''; $('fanMessage').textContent = '';
+    await refreshAuth();
+  } catch (error) { alert(error.message); }
+  finally { authBusy = false; }
+}
+$('logoutBtn').onclick = logoutAccount;
+$('fanLogoutBtn').onclick = logoutAccount;
+$('switchAccountBtn').onclick = logoutAccount;
+$('saveNewPassword').onclick = async () => {
+  if (!db || !recoveryActive || authBusy) return;
+  const password = $('newPassword').value;
+  if (password.length < 8) { alert('La password deve avere almeno 8 caratteri.'); return; }
+  authBusy = true;
+  try {
+    const {error} = await db.auth.updateUser({password});
+    if (error) throw error;
+    $('newPassword').value = '';
+    hide('resetPasswordForm', true);
+    recoveryActive = false;
+    await refreshAuth();
+    view(staffAccess(role) ? 'admin' : 'fan');
+    alert('Password aggiornata con successo!');
+  } catch (error) { alert(error.message); }
+  finally { authBusy = false; }
 };
   function values(form){let fd=new FormData(form),obj={};for(let [k,v] of fd)if(k!=='photo')obj[k]=v;return obj}
 async function saveRecord(table,record){let {error}=await db.from(table).insert(record);if(error)throw Error(error.message)}
@@ -2094,7 +2145,8 @@ if (vincitore && r.photo_url) {
   const { data, error } = await db
     .from('polls')
     .select('id, title, category, starts_at, ends_at')
-    .eq('published', true)   
+    .eq('published', true)
+    .eq('is_test', false)
     .lte('starts_at', adesso)
     .gt('ends_at', adesso)
     .order('starts_at', { ascending: false });
@@ -2169,7 +2221,8 @@ articolo.appendChild(vota);
     const { data: { user }, error: authError } = await db.auth.getUser();
 
     if (authError || !user) {
-      alert('Devi accedere per votare!');
+      alert('Devi accedere come tifoso per votare!');
+      view('fan'); $('fanAccount').scrollIntoView({behavior:'smooth'});
       return;
     }
 
@@ -2235,9 +2288,7 @@ document.getElementById('notificationForm').addEventListener('submit', async (e)
   }
 });
   (async () => {
-  await load();
   await refreshAuth();
-  await loadPolls();
 })();
 </script>
 
